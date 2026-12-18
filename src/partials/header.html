@@ -1,0 +1,37 @@
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" data-header>
+    <div class="container header-inner">
+      <a class="brand" href="{{ navBase }}#top" aria-label="{{ profile.name }} — home">
+        <span class="brand-mark" aria-hidden="true">{{#if profile.photoSrc}}<img src="{{ profile.photoSrc }}" alt="" width="36" height="36">{{else}}{{ profile.initials }}{{/if}}</span>
+        <span class="brand-name">{{ profile.name }}</span>
+      </a>
+      <nav class="site-nav" id="site-nav" data-menu aria-label="Main">
+        <a href="{{ navBase }}#about">About</a>
+        {{#if show.journey}}
+        <a href="{{ navBase }}#journey">Journey</a>
+        {{/if}}
+        {{#if show.experience}}
+        <a href="{{ navBase }}#experience">Experience</a>
+        {{/if}}
+        {{#if show.projects}}
+        <a href="{{ navBase }}#projects">Projects</a>
+        {{/if}}
+        {{#if show.skills}}
+        <a href="{{ navBase }}#skills">Skills</a>
+        {{/if}}
+        <a href="{{ navBase }}#contact">Contact</a>
+        <a class="nav-resume-mobile" href="{{ downloads.resume.href }}" download="{{ downloads.resume.file }}" data-download="Résumé (PDF)">{{ icon "download" }} Download résumé</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme">
+          <svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+        <a class="btn btn-primary btn-sm header-resume" href="{{ downloads.resume.href }}" download="{{ downloads.resume.file }}" data-download="Résumé (PDF)">{{ icon "download" }}<span>Résumé</span></a>
+        <button class="icon-btn menu-btn" type="button" data-menu-toggle aria-controls="site-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="i i-open" aria-hidden="true"><use href="#i-menu"/></svg><svg class="i i-shut" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
+  </header>

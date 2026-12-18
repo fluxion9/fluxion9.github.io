@@ -1,164 +1,110 @@
-// Reads and writes repository files. Two backends with the same interface:
-//   github — production: the GitHub contents API (each save is a commit on the branch)
-//   local  — development/testing: files in this checkout
-// Every read returns a `sha` (git blob hash). Saves must send the sha they read; if the file has
-// changed since (e.g. another editor saved it), the save is refused with a conflict instead of
-// overwriting their work.
+// The website's content, stored in MongoDB (lib/db.mjs → `content`). Each page or item is one
+// document keyed by its path — content/profile.json, content/projects/boqbox.json — so the
+// routes, the schema and the website's build all speak the same language, and a backup is just
+// those paths written to disk (scripts/export-content.mjs).
+//
+// Every read returns a `sha` (a hash of the data). Saves must send the sha they read; if the item
+// has changed since (another editor saved it), the save is refused with a conflict instead of
+// overwriting their work. Every save, creation and deletion bumps the content revision, which the
+// website compares with the revision it was built from to know when to rebuild.
+//
+// On start, anything in the repository's content/ folder that the database has never had is
+// imported (the first deploy imports everything; later, new pages added to the repository appear).
+// Deleted items are kept as tombstones, so they are never imported again.
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { config, REPO_DIR } from './config.mjs';
+import { REPO_DIR } from './config.mjs';
+import { db } from './db.mjs';
 
 export class ConflictError extends Error {
-  constructor(message = 'This item was changed by someone else since you opened it.') { super(message); this.status = 409; }
+  constructor(message = 'This item was changed by someone else since you opened it. Reload to see their version.') { super(message); this.status = 409; }
 }
 export class NotFoundError extends Error {
   constructor(message = 'Not found.') { super(message); this.status = 404; }
 }
 
-const blobSha = buffer => createHash('sha1').update(`blob ${buffer.length}\0`).update(buffer).digest('hex');
-
-// Only these parts of the repository can ever be read or written by the admin.
-const ALLOWED = [/^content\/[a-z0-9_/-]+\.json$/i];
+// Only content/…json paths exist.
+const ALLOWED = /^content\/[a-z0-9_-]+(\/[a-z0-9_-]+)*\.json$/i;
 export function assertAllowedPath(file) {
-  if (typeof file !== 'string' || file.includes('..') || file.startsWith('/') || !ALLOWED.some(rule => rule.test(file))) {
-    throw Object.assign(new Error(`Access to "${file}" is not allowed.`), { status: 400 });
+  if (typeof file !== 'string' || file.includes('..') || !ALLOWED.test(file)) {
+    throw Object.assign(new Error(`“${file}” is not a content address.`), { status: 400 });
   }
 }
 
-// ---------------------------------------------------------------- local files
-
-const local = {
-  async read(file) {
-    try {
-      const buffer = await readFile(path.join(REPO_DIR, file));
-      return { content: buffer.toString('utf8'), sha: blobSha(buffer) };
-    } catch (error) {
-      if (error.code === 'ENOENT') throw new NotFoundError(`${file} does not exist.`);
-      throw error;
-    }
-  },
-  async list(dir) {
-    try {
-      const names = (await readdir(path.join(REPO_DIR, dir))).filter(name => name.endsWith('.json')).sort();
-      return Promise.all(names.map(async name => ({ name, path: `${dir}/${name}`, sha: (await local.read(`${dir}/${name}`)).sha })));
-    } catch (error) {
-      if (error.code === 'ENOENT') return [];
-      throw error;
-    }
-  },
-  async write(file, content, { sha, message } = {}) {
-    let current = null;
-    try { current = await local.read(file); } catch (error) { if (!(error instanceof NotFoundError)) throw error; }
-    if (sha === undefined && current) throw new ConflictError(`${file} already exists.`);
-    if (sha && (!current || current.sha !== sha)) throw new ConflictError();
-    await mkdir(path.dirname(path.join(REPO_DIR, file)), { recursive: true });
-    await writeFile(path.join(REPO_DIR, file), content);
-    console.log(`[local] ${message}`);
-    return { sha: blobSha(Buffer.from(content)) };
-  },
-  async remove(file, { sha, message } = {}) {
-    const current = await local.read(file);
-    if (current.sha !== sha) throw new ConflictError();
-    await rm(path.join(REPO_DIR, file));
-    console.log(`[local] ${message}`);
-  }
+export const toJson = data => JSON.stringify(data, null, 2) + '\n';
+const shaOf = data => createHash('sha1').update(toJson(data)).digest('hex');
+const dirOf = file => file.slice(0, file.lastIndexOf('/'));
+const parse = content => {
+  if (typeof content !== 'string') return content;
+  try { return JSON.parse(content); }
+  catch { throw Object.assign(new Error('That isn’t valid content.'), { status: 400 }); }
 };
-
-// ---------------------------------------------------------------- GitHub
-
-const API = 'https://api.github.com';
-async function github(method, endpoint, body) {
-  const response = await fetch(`${API}/repos/${config.github.repo}${endpoint}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${config.github.token}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'portfolio-admin',
-      ...(body ? { 'Content-Type': 'application/json' } : {})
-    },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  if (response.status === 401 || response.status === 403) {
-    console.error('GitHub refused the request', response.status, (await response.text()).slice(0, 200));
-    throw Object.assign(new Error('The admin can’t reach the website’s GitHub repository — the GitHub token is invalid, expired or missing permissions. Ask an owner to check GITHUB_TOKEN on Render.'), { status: 502 });
-  }
-  if (response.status === 404) throw new NotFoundError();
-  if (response.status === 409 || (response.status === 422 && /sha/i.test(await response.clone().text()))) throw new ConflictError();
-  if (!response.ok) {
-    const detail = await response.text();
-    throw Object.assign(new Error(`GitHub error ${response.status}: ${detail.slice(0, 300)}`), { status: 502 });
-  }
-  return response.status === 204 ? null : response.json();
-}
-const encodePath = file => file.split('/').map(encodeURIComponent).join('/');
-const ref = () => `ref=${encodeURIComponent(config.github.branch)}`;
-
-const remote = {
-  async read(file) {
-    const data = await github('GET', `/contents/${encodePath(file)}?${ref()}`);
-    if (Array.isArray(data) || data.type !== 'file') throw new NotFoundError(`${file} is not a file.`);
-    // Files over 1 MB come without inline content; fetch them through the blob API.
-    const base64 = data.content || (await github('GET', `/git/blobs/${data.sha}`)).content;
-    return { content: Buffer.from(base64, 'base64').toString('utf8'), sha: data.sha };
-  },
-  async list(dir) {
-    try {
-      const data = await github('GET', `/contents/${encodePath(dir)}?${ref()}`);
-      return (Array.isArray(data) ? data : [])
-        .filter(item => item.type === 'file' && item.name.endsWith('.json'))
-        .map(item => ({ name: item.name, path: item.path, sha: item.sha }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-    } catch (error) {
-      if (error instanceof NotFoundError) return [];
-      throw error;
-    }
-  },
-  async write(file, content, { sha, message, author } = {}) {
-    const result = await github('PUT', `/contents/${encodePath(file)}`, {
-      message,
-      content: Buffer.from(content).toString('base64'),
-      branch: config.github.branch,
-      ...(sha ? { sha } : {}),
-      ...(author ? { author } : {})
-    });
-    return { sha: result.content.sha };
-  },
-  async remove(file, { sha, message, author } = {}) {
-    await github('DELETE', `/contents/${encodePath(file)}`, { message, sha, branch: config.github.branch, ...(author ? { author } : {}) });
-  }
-};
-
-// ---------------------------------------------------------------- public interface
-
-const backend = config.backend === 'local' ? local : remote;
-
-// Small read cache keyed by sha, so listing a collection doesn't refetch unchanged files.
-const contentCache = new Map();
 
 export const store = {
-  backend: config.backend,
+  backend: 'mongodb',
+
   async read(file) {
     assertAllowedPath(file);
-    const result = await backend.read(file);
-    contentCache.set(`${file}@${result.sha}`, result.content);
-    return result;
+    const doc = await db.content.get(file);
+    if (!doc) throw new NotFoundError(`${file} does not exist.`);
+    return { content: toJson(doc.data), data: doc.data, sha: doc.sha, updatedAt: doc.updatedAt, updatedBy: doc.updatedBy };
   },
-  async readCached(file, sha) {
-    const cached = contentCache.get(`${file}@${sha}`);
-    return cached !== undefined ? { content: cached, sha } : store.read(file);
-  },
+  // Items in a folder, with their data (one query).
   async list(dir) {
     if (!/^content\/[a-z0-9_/-]+$/i.test(dir)) throw Object.assign(new Error('Invalid folder.'), { status: 400 });
-    return backend.list(dir);
+    return (await db.content.list(dir)).map(doc => ({
+      name: doc.path.slice(dir.length + 1), path: doc.path, sha: doc.sha, data: doc.data, updatedAt: doc.updatedAt, updatedBy: doc.updatedBy
+    }));
   },
-  async write(file, content, options) {
+  // `sha` undefined = create (fails if it exists); otherwise update only if unchanged since read.
+  async write(file, content, { sha, author } = {}) {
     assertAllowedPath(file);
-    return backend.write(file, content, options);
+    const data = parse(content);
+    const fields = { dir: dirOf(file), data, sha: shaOf(data), updatedAt: new Date(), updatedBy: author?.email || '' };
+    const ok = sha === undefined ? await db.content.create(file, fields) : await db.content.update(file, sha, fields);
+    if (!ok) throw new ConflictError(sha === undefined ? `${file} already exists.` : undefined);
+    await db.meta.bump(fields.updatedBy);
+    return { sha: fields.sha };
   },
-  async remove(file, options) {
+  async remove(file, { sha, author } = {}) {
     assertAllowedPath(file);
-    return backend.remove(file, options);
+    if (!(await db.content.remove(file, sha, author?.email || ''))) {
+      if (!(await db.content.get(file))) throw new NotFoundError();
+      throw new ConflictError();
+    }
+    await db.meta.bump(author?.email || '');
+  },
+  // Every live document: { 'content/profile.json': data, … }.
+  async all() {
+    return Object.fromEntries((await db.content.all()).map(doc => [doc.path, doc.data]));
+  },
+  revision: () => db.meta.get(),
+
+  // Imports content/**/*.json from the repository that the database has never had.
+  async seed({ from = path.join(REPO_DIR, 'content') } = {}) {
+    if (!existsSync(from)) return 0;
+    const known = new Set(await db.content.paths());
+    const files = [];
+    const walk = async dir => {
+      for (const entry of await readdir(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) await walk(full);
+        else if (entry.name.endsWith('.json')) files.push(full);
+      }
+    };
+    await walk(from);
+    let added = 0;
+    for (const full of files.sort()) {
+      const file = 'content/' + path.relative(from, full).split(path.sep).join('/');
+      if (!ALLOWED.test(file) || known.has(file)) continue;
+      let data;
+      try { data = JSON.parse(await readFile(full, 'utf8')); }
+      catch (error) { console.warn(`Skipped ${file}: ${error.message}`); continue; }
+      if (await db.content.create(file, { dir: dirOf(file), data, sha: shaOf(data), updatedAt: new Date(), updatedBy: 'import' })) added++;
+    }
+    if (added) await db.meta.bump('import');
+    return added;
   }
 };

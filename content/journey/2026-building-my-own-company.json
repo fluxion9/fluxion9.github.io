@@ -1,0 +1,30 @@
+{
+  "year": "2026",
+  "title": "Building my own company",
+  "published": true,
+  "labels": [
+    "Eneon Technologies",
+    "Eneon Tunnels",
+    "Switch Cumulus",
+    "Veriss platform"
+  ],
+  "summary": "I founded Eneon Technologies and shipped across firmware, IoT infrastructure and the Veriss platform.",
+  "body": "In July I founded Eneon Technologies in Enugu, leading hardware, firmware and software engineering for client projects. Our first product, Eneon Tunnels, opens the web apps and terminals of edge devices from anywhere, with no port forwarding or VPN.\n\nAt Switch Electric I wrote the firmware for Switch Cumulus, a three-phase LoRaWAN prepaid meter, and built M3TERS end to end — gateway agent, API and dashboard. I also rebuilt the interface and core of the open-source M3tering Console, and built Veriss Forms, Certificates, Members and Accounts at IEU Africa.",
+  "photos": [
+    {
+      "media": "images/eneon-tunnels-dashboard.jpg",
+      "caption": "Eneon Tunnels — device dashboard",
+      "alt": "Eneon Tunnels dashboard"
+    },
+    {
+      "media": "images/switch-m3ters-overview.jpg",
+      "caption": "Switch M3TERS — overview",
+      "alt": "Switch M3TERS dashboard"
+    },
+    {
+      "media": "images/m3tering-console-retro-desktop.jpg",
+      "caption": "M3tering Console — Retro 8-Bit theme",
+      "alt": "M3tering Console desktop"
+    }
+  ]
+}

@@ -31,7 +31,14 @@
 
   /* ---------- Header: background once scrolled, phone menu ---------- */
   const header = $("[data-header]");
-  const onScroll = () => header?.classList.toggle("is-scrolled", window.scrollY > 8);
+  const progressBar = $("[data-scroll-progress]");
+  const onScroll = () => {
+    header?.classList.toggle("is-scrolled", window.scrollY > 8);
+    if (progressBar) {
+      const room = document.documentElement.scrollHeight - window.innerHeight;
+      progressBar.style.setProperty("--progress", room > 0 ? Math.min(1, window.scrollY / room).toFixed(4) : "0");
+    }
+  };
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
@@ -280,15 +287,17 @@
     document.addEventListener("click", (event) => {
       const button = event.target instanceof Element ? event.target.closest("[data-gallery-open]") : null;
       if (!button) return;
-      const card = button.closest("[data-project]");
-      try { items = JSON.parse(card.querySelector("[data-gallery]").textContent); } catch (error) { items = []; }
+      const group = button.closest("[data-gallery-group], [data-project]");
+      const json = group && [...group.querySelectorAll("[data-gallery]")].find((script) => script.closest("[data-gallery-group], [data-project]") === group);
+      try { items = JSON.parse(json.textContent); } catch (error) { items = []; }
       if (!items.length) return;
-      project = card.dataset.project;
+      project = group.dataset.galleryGroup || group.dataset.project || "";
       opener = button;
       title.textContent = project;
-      show(0);
+      const start = Math.min(items.length - 1, Number(button.dataset.index) || 0);
+      show(start);
       if (lightbox.showModal) lightbox.showModal(); else lightbox.setAttribute("open", "");
-      track("media_open", project, items[0].caption || "Gallery");
+      track("media_open", project, items[start].caption || "Gallery");
     });
     prev.addEventListener("click", () => show(index - 1));
     next.addEventListener("click", () => show(index + 1));
@@ -310,15 +319,24 @@
   }
 
   /* ---------- Contact form ---------- */
-  // With data-endpoint set (a Formspree URL, from Site settings) the form posts there; otherwise it
-  // opens the visitor's email app with the message pre-filled and addressed to data-mailto.
+  // Posts to the admin's API (data-endpoint): the message lands in Admin → Messages and is emailed
+  // to me. If the API can't be reached, a backup form service (data-fallback) is tried, and as a
+  // last resort the visitor's email app opens with the message ready to send (data-mailto).
   const form = $("[data-contact-form]");
   const formStatus = $("[data-form-status]");
+  const openedAt = Date.now();
   const setStatus = (message, state) => {
     if (!formStatus) return;
     formStatus.textContent = message;
     formStatus.classList.toggle("is-error", state === "error");
     formStatus.classList.toggle("is-success", state === "success");
+    formStatus.classList.toggle("is-pending", state === "pending");
+  };
+  const postJson = async (url, data) => {
+    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data), signal: AbortSignal.timeout ? AbortSignal.timeout(75000) : undefined });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(body.error || `HTTP ${response.status}`), { status: response.status, field: body.field });
+    return body;
   };
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -328,38 +346,147 @@
       form.querySelector(":invalid")?.focus();
       return;
     }
-    const data = new FormData(form);
-    if (data.get("_gotcha")) return;
+    const data = Object.fromEntries(new FormData(form));
+    if (data._gotcha) return;
     const endpoint = (form.dataset.endpoint || "").trim();
+    const fallback = (form.dataset.fallback || "").trim();
     const mailto = (form.dataset.mailto || "").trim();
-    const reason = data.get("reason") || "Message";
-
-    if (endpoint) {
-      const button = form.querySelector("[type=submit]");
-      button.disabled = true;
-      setStatus("Sending…");
-      try {
-        const response = await fetch(endpoint, { method: "POST", body: data, headers: { Accept: "application/json" } });
-        if (!response.ok) throw new Error(String(response.status));
-        track("enquiry", reason);
-        form.reset();
-        form.classList.remove("was-validated");
-        setStatus("Thanks — your message is on its way. I’ll get back to you soon.", "success");
-      } catch (error) {
-        setStatus(`Something went wrong. Please try again${mailto ? ` or email ${mailto}` : ""}.`, "error");
-      } finally {
-        button.disabled = false;
+    const reason = data.reason || "Message";
+    const button = form.querySelector("[type=submit]");
+    const done = () => {
+      track("enquiry", reason);
+      form.reset();
+      form.classList.remove("was-validated");
+      setStatus("Thanks — your message is on its way. I’ll get back to you soon.", "success");
+    };
+    button.disabled = true;
+    setStatus("Sending…", "pending");
+    // A sleeping server takes a while to wake: say so instead of looking stuck.
+    const slow = setTimeout(() => setStatus("Still sending — waking up the server, this can take up to a minute…", "pending"), 5000);
+    try {
+      if (endpoint) {
+        try {
+          await postJson(endpoint, { ...data, elapsed: Date.now() - openedAt, page: location.pathname });
+          return done();
+        } catch (error) {
+          // The visitor's input was rejected: say why and stop.
+          if (error.status && error.status < 500 && error.status !== 404) {
+            setStatus(error.message, "error");
+            if (error.field) form.querySelector(`[name="${error.field}"]`)?.focus();
+            return;
+          }
+          if (!fallback && !mailto) throw error;
+        }
       }
-      return;
+      if (fallback) {
+        const response = await fetch(fallback, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
+        if (response.ok) return done();
+      }
+      if (!mailto) throw new Error("no way to send");
+      track("enquiry", reason);
+      const subject = `${reason} — ${data.name}`;
+      const body = `${data.message}\n\n${data.name}\n${data.email}`;
+      window.location.href = `mailto:${mailto}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      setStatus("Your email app should open with your message ready to send.", "success");
+    } catch (error) {
+      setStatus(`Something went wrong. Please try again${mailto ? ` or email ${mailto}` : ""}.`, "error");
+    } finally {
+      clearTimeout(slow);
+      button.disabled = false;
     }
-    if (!mailto) {
-      setStatus("Messages can’t be sent from here yet — please use one of the links on this page.", "error");
-      return;
-    }
-    track("enquiry", reason);
-    const subject = `${reason} — ${data.get("name")}`;
-    const body = `${data.get("message")}\n\n${data.get("name")}\n${data.get("email")}`;
-    window.location.href = `mailto:${mailto}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setStatus("Your email app should open with your message ready to send.", "success");
   });
+
+  /* ---------- Copy a page link ---------- */
+  $$("[data-copy-link]").forEach((button) => button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(location.href.split("#")[0]);
+      button.classList.add("is-done");
+      button.setAttribute("title", "Link copied");
+      setTimeout(() => { button.classList.remove("is-done"); button.setAttribute("title", "Copy link"); }, 2000);
+      track("copy_link", document.title);
+    } catch (error) { /* clipboard not available */ }
+  }));
+
+  /* ---------- Journey: an accessible tab list with previous / next and deep links ---------- */
+  const timeline = $("[data-timeline]");
+  if (timeline) {
+    const tabs = $$("[data-tl-tab]", timeline);
+    const panels = $$("[data-tl-panel]", timeline);
+    const progress = $("[data-tl-progress]", timeline);
+    const scroller = $("[data-tl-scroller]", timeline);
+    const prev = $("[data-tl-prev]", timeline);
+    const next = $("[data-tl-next]", timeline);
+    const status = $("[data-tl-status]", timeline);
+    let current = 0;
+    const yearOf = (index) => tabs[index]?.dataset.year || "";
+    const select = (index, { focus = false, scroll = false, source = "" } = {}) => {
+      index = Math.max(0, Math.min(tabs.length - 1, index));
+      const changed = index !== current;
+      current = index;
+      tabs.forEach((tab, i) => { tab.setAttribute("aria-selected", String(i === index)); tab.tabIndex = i === index ? 0 : -1; });
+      panels.forEach((panel, i) => {
+        panel.hidden = i !== index;
+        if (i === index && changed) { panel.classList.remove("is-entering"); void panel.offsetWidth; panel.classList.add("is-entering"); }
+      });
+      if (progress) {
+        const tab = tabs[index];
+        progress.style.width = `${tab.offsetLeft + tab.offsetWidth / 2}px`;
+      }
+      if (prev) { prev.disabled = index === 0; $("[data-tl-prev-label]", timeline).textContent = index > 0 ? yearOf(index - 1) : ""; }
+      if (next) { next.disabled = index === tabs.length - 1; $("[data-tl-next-label]", timeline).textContent = index < tabs.length - 1 ? yearOf(index + 1) : ""; }
+      if (status) status.textContent = `${index + 1} / ${tabs.length}`;
+      if (scroller) scroller.scrollTo({ left: tabs[index].offsetLeft - (scroller.clientWidth - tabs[index].offsetWidth) / 2, behavior: reduceMotion ? "auto" : "smooth" });
+      if (focus) tabs[index].focus();
+      if (scroll) {
+        const top = panels[index].getBoundingClientRect().top;
+        if (top < 0) window.scrollTo({ top: window.scrollY + top - 200, behavior: reduceMotion ? "auto" : "smooth" });
+      }
+      if (changed && source) {
+        track("timeline_select", yearOf(index), source);
+        history.replaceState(null, "", `#${panels[index].id}`);
+      }
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(i, { source: "rail" }));
+      tab.addEventListener("keydown", (event) => {
+        const keys = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 };
+        if (event.key in keys) { event.preventDefault(); select(keys[event.key], { focus: true, source: "keyboard" }); }
+      });
+    });
+    prev?.addEventListener("click", () => select(current - 1, { scroll: true, source: "previous" }));
+    next?.addEventListener("click", () => select(current + 1, { scroll: true, source: "next" }));
+    // Deep links: /#journey-2021 opens that year.
+    const fromHash = () => {
+      const index = panels.findIndex((panel) => `#${panel.id}` === location.hash);
+      if (index < 0) return false;
+      select(index);
+      timeline.scrollIntoView();
+      return true;
+    };
+    if (!fromHash()) select(0);
+    window.addEventListener("hashchange", fromHash);
+    window.addEventListener("resize", () => select(current), { passive: true });
+  }
+
+  /* ---------- Count numbers up when they come into view ---------- */
+  const counters = $$("[data-count]").filter((element) => element.dataset.count !== "");
+  if (counters.length && "IntersectionObserver" in window && !reduceMotion) {
+    const format = new Intl.NumberFormat("en-US");
+    const counterObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      counterObserver.unobserve(entry.target);
+      const element = entry.target;
+      const target = Number(element.dataset.count) || 0;
+      const duration = 1400 + Math.min(900, target * 4);
+      const start = performance.now();
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        element.textContent = format.format(Math.round(target * (1 - Math.pow(1 - t, 4))));
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      element.textContent = "0";
+      requestAnimationFrame(tick);
+    }), { threshold: 0.6 });
+    counters.forEach((element) => counterObserver.observe(element));
+  }
 })();

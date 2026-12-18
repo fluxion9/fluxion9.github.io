@@ -1,0 +1,61 @@
+    <section class="section section-alt" id="contact" data-section="Contact">
+      <div class="container contact-grid">
+        <div class="contact-copy reveal">
+          <p class="eyebrow"><span class="eyebrow-num">{{ num.contact }}</span>{{ home.contact.eyebrow }}</p>
+          <h2 class="section-title">{{ md home.contact.title }}</h2>
+          <p class="section-intro">{{ home.contact.text }}</p>
+          <ul class="contact-list">
+            {{#if profile.email}}
+            <li><a href="mailto:{{ profile.email }}">{{ icon "mail" }}<span><small>Email</small>{{ profile.email }}</span></a></li>
+            {{/if}}
+            {{#if profile.phone}}
+            <li><a href="{{ profile.phoneLink }}">{{ icon "phone" }}<span><small>Phone</small>{{ profile.phone }}</span></a></li>
+            {{/if}}
+            {{#if profile.whatsappLink}}
+            <li><a href="{{ profile.whatsappLink }}" target="_blank" rel="noopener">{{ icon "whatsapp" }}<span><small>WhatsApp</small>Message me</span></a></li>
+            {{/if}}
+            {{#if profile.location}}
+            <li><span class="contact-static">{{ icon "pin" }}<span><small>Based in</small>{{ profile.location }}</span></span></li>
+            {{/if}}
+          </ul>
+          {{#if socials}}
+          <ul class="socials socials-lg" aria-label="Profiles">
+            {{#each socials}}
+            <li><a href="{{ url }}" target="_blank" rel="noopener me" data-social="{{ label }}" aria-label="{{ label }}" title="{{ label }}">{{ icon network }}</a></li>
+            {{/each}}
+          </ul>
+          {{/if}}
+        </div>
+        <form class="contact-form reveal" data-contact-form data-endpoint="{{ site.contact_endpoint }}" data-fallback="{{ site.form_endpoint }}" data-mailto="{{ profile.email }}" novalidate>
+          <div class="form-row">
+            <label class="field">
+              <span>Your name</span>
+              <input name="name" type="text" autocomplete="name" required minlength="2">
+            </label>
+            <label class="field">
+              <span>Your email</span>
+              <input name="email" type="email" autocomplete="email" required>
+            </label>
+          </div>
+          {{#if contactReasons}}
+          <fieldset class="field reasons">
+            <legend>What’s this about?</legend>
+            <div class="reason-chips">
+              {{#each contactReasons}}
+              <label class="reason-chip"><input type="radio" name="reason" value="{{ . }}"{{#if @first}} checked{{/if}}><span>{{ . }}</span></label>
+              {{/each}}
+            </div>
+          </fieldset>
+          {{/if}}
+          <label class="field">
+            <span>Message</span>
+            <textarea name="message" rows="5" required minlength="5"></textarea>
+          </label>
+          <input class="visually-hidden" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="form-foot">
+            <button class="btn btn-primary" type="submit">{{ icon "send" }} <span data-submit-label>Send message</span></button>
+            <p class="form-status" data-form-status role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </div>
+    </section>

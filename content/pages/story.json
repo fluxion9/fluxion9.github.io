@@ -1,0 +1,26 @@
+{
+  "visible": true,
+  "eyebrow": "My story",
+  "title": "From circuit boards to *the cloud* — and back again.",
+  "lead": "I’m Isaac, an Electronic and Computer Engineer in Nigeria. I design the hardware, write the firmware, and build the backends and dashboards that make devices useful to the people who depend on them.",
+  "paragraphs": [
+    "I studied Electronic and Computer Engineering at the University of Nigeria, Nsukka, from 2019 to 2024. Lectures gave me circuits, signals and microcontrollers; building things outside the lecture hall taught me what happens after a prototype works on the bench.",
+    "In 2021, while still a student, I started working as an electronic engineer at Arone Energy — designing, testing and debugging embedded hardware — and became Chief Technology Officer at Switch Electric, where I still lead technology across embedded systems and energy products.",
+    "Energy has been the thread through most of my work since. At Switch Electric I write the firmware for our LoRaWAN smart meters, Switch Maxwell and Switch Cumulus, and I built M3TERS, the platform that manages them. At OneGrid Energies I built OneMeter, a prepaid smart meter and charging-station logger that keeps working offline, together with the backend and dashboard that run the fleet.",
+    "Alongside the hardware I grew into a backend engineer. Since 2025 I’ve worked remotely with IEU Africa on Veriss — payments, forms, certificates, members and single sign-on for professional bodies, schools and unions.",
+    "In 2026 I founded Eneon Technologies in Enugu, a hardware and software engineering company. Our first product, Eneon Tunnels, gives remote access to IoT and edge devices without port forwarding, public IP addresses or VPNs.",
+    "What ties it together is that I like owning the whole path — schematic, firmware, protocol, API and dashboard — because that is where reliability is won or lost."
+  ],
+  "pull_quote": "A device isn’t finished when it works on my bench. It’s finished when it keeps working in the field, with nobody watching.",
+  "facts": [
+    { "value": "B.Eng.", "label": "Electronic & Computer Engineering, University of Nigeria, Nsukka" },
+    { "value": "2021", "label": "Chief Technology Officer at Switch Electric since July" },
+    { "value": "2026", "label": "Founded Eneon Technologies in Enugu" },
+    { "value": "PCB → cloud", "label": "Hardware, firmware, backend and dashboards, end to end" }
+  ],
+  "photos": [
+    { "media": "images/pcb-3d.jpeg", "caption": "Foot pressure measurement device — PCB in 3D", "alt": "3D render of a printed circuit board" },
+    { "media": "images/onemeter-dashboard-overview.jpg", "caption": "OneMeter fleet dashboard", "alt": "OneMeter admin dashboard" },
+    { "media": "images/switch-m3ters-overview.jpg", "caption": "Switch M3TERS platform", "alt": "Switch M3TERS dashboard" }
+  ]
+}

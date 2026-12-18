@@ -1,6 +1,7 @@
 <!doctype html>
-<!-- The portfolio home page. Built into /index.html by build.mjs — edit this file (and content/),
-     not the generated index.html. Placeholders: see scripts/lib/template.mjs. -->
+<!-- The portfolio home page. Built into _site/index.html by build.mjs — edit this file (and the
+     content in the admin), not the generated page. Placeholders: see scripts/lib/template.mjs;
+     {{> name }} includes src/partials/name.html. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -8,8 +9,6 @@
   <title>{{ seo.title }}</title>
   <meta name="description" content="{{ seo.description }}">
   <link rel="canonical" href="{{ canonical }}">
-  <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0c0e11" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="profile">
   <meta property="og:title" content="{{ seo.title }}">
   <meta property="og:description" content="{{ seo.description }}">
@@ -18,96 +17,12 @@
   <meta property="og:image" content="{{ socialImage }}">
   {{/if}}
   <meta name="twitter:card" content="summary">
-  <meta name="portfolio-analytics" content="{{ site.analytics_url }}" data-path="{{ route.path }}">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/favicon.ico" sizes="32x32">
-  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <script>
-    // Theme before the first paint: the visitor's choice, else the device setting.
-    document.documentElement.classList.add('js');
-    (function () { try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {} })();
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="{{ v "css/site.css" }}">
-  <script type="application/ld+json">{{{ personJson }}}</script>
+{{> head }}
+  <script type="application/ld+json">{{{ ld }}}</script>
 </head>
 <body>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57l-.02-2.04c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.3.76-1.6-2.67-.31-5.47-1.34-5.47-5.94 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3"/></symbol>
-    <symbol id="i-linkedin" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zm1.78 13.02H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.63 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.49 3.24H4.3l13.31 17.41z"/></symbol>
-    <symbol id="i-facebook" viewBox="0 0 24 24" fill="currentColor"><path d="M9.1 23.69v-7.98H6.63v-3.67H9.1v-1.58c0-4.09 1.85-5.98 5.86-5.98.76 0 2.07.15 2.61.3v3.32c-.28-.03-.78-.04-1.39-.04-1.97 0-2.73.75-2.73 2.69v1.29h3.92l-.67 3.67h-3.25v8.25C19.4 23.24 24 18.18 24 12.04a12 12 0 1 0-14.9 11.65z"/></symbol>
-    <symbol id="i-instagram" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37zM17.5 6.5h.01"/></symbol>
-    <symbol id="i-youtube" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><path d="m9.75 15.02 5.75-3.27-5.75-3.27v6.54z"/></symbol>
-    <symbol id="i-web" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
-    <symbol id="i-blog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
-    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></symbol>
-    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
-    <symbol id="i-whatsapp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></symbol>
-    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
-    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></symbol>
-    <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
-    <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
-    <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
-    <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
-    <symbol id="i-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
-    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
-    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-    <symbol id="i-cap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></symbol>
-    <symbol id="i-award" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/></symbol>
-    <symbol id="i-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></symbol>
-    <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h3l2 2h3M8 16h2l2-2h4"/><circle cx="7" cy="8" r="1"/><circle cx="17" cy="10" r="1"/><circle cx="7" cy="16" r="1"/><circle cx="17" cy="14" r="1"/></symbol>
-    <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></symbol>
-    <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
-    <symbol id="i-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></symbol>
-    <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
-    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
-    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></symbol>
-  </svg>
-
-  <a class="skip-link" href="#main">Skip to content</a>
-
-  <header class="site-header" data-header>
-    <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="{{ profile.name }} — back to top">
-        <span class="brand-mark" aria-hidden="true">{{#if profile.photoSrc}}<img src="{{ profile.photoSrc }}" alt="" width="36" height="36">{{else}}{{ profile.initials }}{{/if}}</span>
-        <span class="brand-name">{{ profile.name }}</span>
-      </a>
-      <nav class="site-nav" id="site-nav" data-menu aria-label="Main">
-        <a href="#about">About</a>
-        {{#if experience}}
-        <a href="#experience">Experience</a>
-        {{/if}}
-        {{#if projects}}
-        <a href="#projects">Projects</a>
-        {{/if}}
-        {{#if skillGroups}}
-        <a href="#skills">Skills</a>
-        {{/if}}
-        {{#if education}}
-        <a href="#education">Education</a>
-        {{/if}}
-        <a href="#contact">Contact</a>
-        <a class="nav-resume-mobile" href="{{ downloads.resume.href }}" download="{{ downloads.resume.file }}" data-download="Résumé (PDF)">{{ icon "download" }} Download résumé</a>
-      </nav>
-      <div class="header-actions">
-        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch colour theme">
-          <svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
-        </button>
-        <a class="btn btn-primary btn-sm header-resume" href="{{ downloads.resume.href }}" download="{{ downloads.resume.file }}" data-download="Résumé (PDF)">{{ icon "download" }}<span>Résumé</span></a>
-        <button class="icon-btn menu-btn" type="button" data-menu-toggle aria-controls="site-nav" aria-expanded="false" aria-label="Open menu">
-          <svg class="i i-open" aria-hidden="true"><use href="#i-menu"/></svg><svg class="i i-shut" aria-hidden="true"><use href="#i-close"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
+{{> icons }}
+{{> header }}
 
   <main id="main">
     <!-- ── Hero ───────────────────────────────────────────────────────────── -->
@@ -171,36 +86,206 @@
       {{/if}}
     </section>
 
-    <!-- ── About ──────────────────────────────────────────────────────────── -->
-    <section class="section" id="about" data-section="About">
-      <div class="container about-grid">
+    <!-- ── About: my story, then what I do ───────────────────────────────── -->
+    <section class="section story" id="about" data-section="About">
+      <div class="container">
+        {{#if show.story}}
+        <div class="story-grid">
+          <div class="story-side">
+            <div class="story-sticky">
+              <p class="eyebrow reveal"><span class="eyebrow-num">{{ num.about }}</span>{{ story.eyebrow }}</p>
+              <h2 class="section-title reveal">{{ md story.title }}</h2>
+              {{#if story.facts}}
+              <dl class="facts">
+                {{#each story.facts}}
+                <div class="fact reveal"{{ delay 70 }}><dt>{{ value }}</dt><dd>{{ label }}</dd></div>
+                {{/each}}
+              </dl>
+              {{/if}}
+              {{#if story.firstPhoto}}
+              <figure class="story-photo reveal" data-gallery-group="{{ profile.name }}">
+                <script type="application/json" data-gallery>{{{ story.photosJson }}}</script>
+                <button class="story-photo-btn" type="button" data-gallery-open data-index="0" aria-label="Open photos ({{ story.photoCount }})">
+                  <img src="{{ story.firstPhoto.thumb }}" alt="{{ story.firstPhoto.alt }}" loading="lazy" decoding="async">
+                </button>
+                {{#if story.firstPhoto.caption}}
+                <figcaption class="mono">{{ story.firstPhoto.caption }}</figcaption>
+                {{/if}}
+              </figure>
+              {{/if}}
+            </div>
+          </div>
+          <div class="story-body">
+            {{#if story.lead}}
+            <p class="story-lead reveal">{{ story.lead }}</p>
+            {{/if}}
+            {{#if story.pull_quote}}
+            <blockquote class="pull-quote reveal">
+              {{ icon "quote" }}
+              <p>{{ story.pull_quote }}</p>
+            </blockquote>
+            {{/if}}
+            {{#each story.paragraphs}}
+            <p class="reveal">{{ . }}</p>
+            {{/each}}
+            {{#if story.morePhotos}}
+            <div class="story-thumbs reveal" data-gallery-group="{{ profile.name }}">
+              <script type="application/json" data-gallery>{{{ story.photosJson }}}</script>
+              {{#each story.photos}}
+              <button class="thumb{{#if @first}} thumb-first{{/if}}" type="button" data-gallery-open data-index="{{ @index }}" aria-label="Open photo: {{ alt }}">
+                <img src="{{ square }}" alt="" loading="lazy" decoding="async">
+                {{#if video}}<span class="thumb-play">{{ icon "play" }}</span>{{/if}}
+              </button>
+              {{/each}}
+            </div>
+            {{/if}}
+          </div>
+        </div>
+        {{else}}
         <div class="about-copy reveal">
-          <p class="eyebrow">{{ home.about.eyebrow }}</p>
+          <p class="eyebrow"><span class="eyebrow-num">{{ num.about }}</span>{{ home.about.eyebrow }}</p>
           <h2 class="section-title">{{ md home.about.title }}</h2>
           {{#each aboutParagraphs}}
           <p>{{ . }}</p>
           {{/each}}
         </div>
+        {{/if}}
+
         {{#if focus}}
-        <ul class="focus-grid">
-          {{#each focus}}
-          <li class="focus-card reveal"{{ delay 80 2 }}>
-            <span class="focus-icon">{{ icon icon }}</span>
-            <h3>{{ title }}</h3>
-            <p>{{ text }}</p>
-          </li>
-          {{/each}}
-        </ul>
+        <div class="focus-block">
+          {{#if show.story}}
+          <h3 class="focus-heading reveal">{{ md home.about.title }}</h3>
+          {{/if}}
+          <ul class="focus-grid">
+            {{#each focus}}
+            <li class="focus-card reveal"{{ delay 80 4 }}>
+              <span class="focus-icon">{{ icon icon }}</span>
+              <h3>{{ title }}</h3>
+              <p>{{ text }}</p>
+            </li>
+            {{/each}}
+          </ul>
+        </div>
         {{/if}}
       </div>
     </section>
 
+    <!-- ── Journey: an interactive year-by-year timeline ─────────────────── -->
+    {{#if show.journey}}
+    <section class="section section-alt journey" id="journey" data-section="Journey" data-timeline>
+      <div class="container">
+        <header class="section-head section-head-split reveal">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">{{ num.journey }}</span>{{ home.journey.eyebrow }}</p>
+            <h2 class="section-title">{{ md home.journey.title }}</h2>
+            {{#if home.journey.intro}}
+            <p class="section-intro">{{ home.journey.intro }}</p>
+            {{/if}}
+          </div>
+          {{#if journeyRange}}
+          <p class="section-aside mono">{{ journeyRange }} · {{ journey.length }} chapters</p>
+          {{/if}}
+        </header>
+
+        <div class="tl-rail-wrap">
+          <div class="tl-rail" data-tl-scroller>
+            <div class="tl-inner" style="--n: {{ journey.length }}">
+              <div class="tl-track" aria-hidden="true"></div>
+              <div class="tl-progress" data-tl-progress aria-hidden="true"></div>
+              <div class="tl-tabs" role="tablist" aria-label="Years">
+                {{#each journey}}
+                <button class="tl-year" type="button" role="tab" id="tab-{{ id }}" aria-controls="{{ id }}" aria-selected="{{#if @first}}true{{else}}false{{/if}}" tabindex="{{#if @first}}0{{else}}-1{{/if}}" data-tl-tab="{{ @index }}" data-year="{{ year }}">
+                  <span class="tl-year-label mono">{{ year }}</span>
+                  <span class="tl-dot" aria-hidden="true"></span>
+                  <span class="tl-title">{{ title }}</span>
+                </button>
+                {{/each}}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tl-panels">
+          {{#each journey}}
+          <article class="tl-panel" id="{{ id }}" role="tabpanel" aria-labelledby="tab-{{ id }}" tabindex="0" data-tl-panel="{{ @index }}"{{#unless @first}} hidden{{/unless}}>
+            <div class="tl-grid">
+              <header class="tl-head">
+                <p class="tl-anim mono tl-chapter">Chapter {{ chapter }} <span>/ {{ journey.length }}</span></p>
+                <p class="tl-anim tl-big-year" aria-hidden="true">{{ year }}</p>
+                <h3 class="tl-anim tl-heading"><span class="visually-hidden">{{ year }}: </span>{{ title }}</h3>
+                {{#if labels}}
+                <ul class="tl-anim tl-labels" aria-label="Highlights">
+                  {{#each labels}}
+                  <li>{{ . }}</li>
+                  {{/each}}
+                </ul>
+                {{/if}}
+              </header>
+              <div class="tl-body">
+                {{#if summary}}
+                <p class="tl-anim tl-summary">{{ summary }}</p>
+                {{/if}}
+                {{#each bodyParas}}
+                <p class="tl-anim">{{ . }}</p>
+                {{/each}}
+                {{#if projects}}
+                <div class="tl-anim tl-projects">
+                  <span class="mono">Built this year</span>
+                  <ul>
+                    {{#each projects}}
+                    <li><a href="{{ href }}">{{ name }} {{ icon "arrow" }}</a></li>
+                    {{/each}}
+                  </ul>
+                </div>
+                {{/if}}
+              </div>
+            </div>
+            {{#if photos}}
+            <div class="tl-anim tl-photos" data-gallery-group="{{ year }} — {{ title }}">
+              <script type="application/json" data-gallery>{{{ photosJson }}}</script>
+              <p class="mono tl-photos-label">{{ icon "camera" }} {{ photoLabel }} · select to enlarge</p>
+              <div class="tl-photo-grid">
+                {{#each photos}}
+                <figure>
+                  <button class="thumb" type="button" data-gallery-open data-index="{{ @index }}" aria-label="Open photo: {{ alt }}">
+                    <img src="{{ thumb }}" alt="" loading="lazy" decoding="async">
+                    {{#if video}}<span class="thumb-play">{{ icon "play" }}</span>{{/if}}
+                  </button>
+                  {{#if caption}}
+                  <figcaption>{{ caption }}</figcaption>
+                  {{/if}}
+                </figure>
+                {{/each}}
+              </div>
+            </div>
+            {{/if}}
+          </article>
+          {{/each}}
+        </div>
+
+        {{#if journeyRange}}
+        <div class="tl-controls">
+          <button class="tl-step" type="button" data-tl-prev>
+            <span class="tl-step-icon">{{ icon "arrow-left" }}</span>
+            <span><small class="mono">Previous</small><b data-tl-prev-label></b></span>
+          </button>
+          <p class="mono tl-status" aria-live="polite" data-tl-status></p>
+          <button class="tl-step tl-step-next" type="button" data-tl-next>
+            <span><small class="mono">Next</small><b data-tl-next-label></b></span>
+            <span class="tl-step-icon">{{ icon "arrow-right" }}</span>
+          </button>
+        </div>
+        {{/if}}
+      </div>
+    </section>
+    {{/if}}
+
     <!-- ── Experience ─────────────────────────────────────────────────────── -->
-    {{#if experience}}
-    <section class="section section-alt" id="experience" data-section="Experience">
+    {{#if show.experience}}
+    <section class="section" id="experience" data-section="Experience">
       <div class="container">
         <header class="section-head reveal">
-          <p class="eyebrow">{{ home.experience.eyebrow }}</p>
+          <p class="eyebrow"><span class="eyebrow-num">{{ num.experience }}</span>{{ home.experience.eyebrow }}</p>
           <h2 class="section-title">{{ md home.experience.title }}</h2>
           {{#if home.experience.intro}}
           <p class="section-intro">{{ home.experience.intro }}</p>
@@ -243,13 +328,42 @@
     </section>
     {{/if}}
 
+    <!-- ── Impact: numbers, always on a dark band ─────────────────────────── -->
+    {{#if show.impact}}
+    <section class="band-dark impact" data-section="Impact" aria-labelledby="impact-title">
+      <div class="band-grid" aria-hidden="true"></div>
+      <div class="container">
+        <header class="impact-head reveal">
+          <div>
+            <p class="eyebrow">{{ impact.eyebrow }}</p>
+            <h2 class="section-title" id="impact-title">{{ md impact.title }}</h2>
+          </div>
+          {{#if impact.intro}}
+          <p class="impact-intro">{{ impact.intro }}</p>
+          {{/if}}
+        </header>
+        <dl class="impact-stats">
+          {{#each impact.stats}}
+          <div class="impact-stat reveal"{{ delay 90 4 }}>
+            <dt>{{ label }}</dt>
+            <dd>{{ prefix }}<span data-count="{{ count }}">{{ display }}</span><span class="impact-suffix">{{ suffix }}</span></dd>
+            {{#if description}}
+            <p>{{ description }}</p>
+            {{/if}}
+          </div>
+          {{/each}}
+        </dl>
+      </div>
+    </section>
+    {{/if}}
+
     <!-- ── Projects ───────────────────────────────────────────────────────── -->
-    {{#if projects}}
+    {{#if show.projects}}
     <section class="section" id="projects" data-section="Projects">
       <div class="container">
         <header class="section-head section-head-row reveal">
           <div>
-            <p class="eyebrow">{{ home.projects.eyebrow }}</p>
+            <p class="eyebrow"><span class="eyebrow-num">{{ num.projects }}</span>{{ home.projects.eyebrow }}</p>
             <h2 class="section-title">{{ md home.projects.title }}</h2>
             {{#if home.projects.intro}}
             <p class="section-intro">{{ home.projects.intro }}</p>
@@ -257,7 +371,7 @@
           </div>
           {{#if projectFilters}}
           <div class="filters" role="group" aria-label="Filter projects">
-            <button class="filter is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="filter is-active" type="button" data-filter="all" aria-pressed="true">All <span class="filter-count">{{ projects.length }}</span></button>
             {{#each projectFilters}}
             <button class="filter" type="button" data-filter="{{ key }}" aria-pressed="false">{{ label }}</button>
             {{/each}}
@@ -285,7 +399,7 @@
             {{/if}}
             <div class="project-body">
               <p class="project-meta mono">{{ categoryLabel }}{{#if year}} · {{ year }}{{/if}}</p>
-              <h3 class="project-title">{{ name }}</h3>
+              <h3 class="project-title"><a href="{{ href }}" data-project-page>{{ name }}</a></h3>
               {{#if role}}
               <p class="project-role">{{ role }}</p>
               {{/if}}
@@ -297,20 +411,12 @@
                 {{/each}}
               </ul>
               {{/if}}
-              {{#if files}}
-              <ul class="project-files">
-                {{#each files}}
-                <li><a href="{{ url }}" target="_blank" rel="noopener" data-attachment="{{ label }}">{{ icon "file" }}<span>{{ label }}</span>{{#if kind}}<small>{{ kind }}</small>{{/if}}</a></li>
-                {{/each}}
-              </ul>
-              {{/if}}
-              {{#if links}}
               <div class="project-links">
-                {{#each links}}
-                <a class="link-arrow" href="{{ url }}" target="_blank" rel="noopener">{{ label }} {{ icon "arrow" }}</a>
-                {{/each}}
+                <a class="link-arrow project-more" href="{{ href }}" data-project-page>Read more {{ icon "arrow-right" }}</a>
+                {{#if mainLink}}
+                <a class="link-arrow link-quiet" href="{{ mainLink.url }}" target="_blank" rel="noopener">{{ mainLink.label }} {{ icon "arrow" }}</a>
+                {{/if}}
               </div>
-              {{/if}}
             </div>
           </article>
           {{/each}}
@@ -320,12 +426,47 @@
     </section>
     {{/if}}
 
+    <!-- ── How I build: principles, each backed by a project ──────────────── -->
+    {{#if show.principles}}
+    <section class="section section-alt principles" id="principles" data-section="How I build">
+      <div class="container">
+        <p class="eyebrow reveal"><span class="eyebrow-num">{{ num.principles }}</span>{{ principles.eyebrow }}</p>
+        {{#if principles.quote}}
+        <figure class="big-quote reveal">
+          <span class="big-quote-mark" aria-hidden="true">“</span>
+          <blockquote><p>{{ principles.quote }}</p></blockquote>
+          {{#if principles.quote_caption}}
+          <figcaption class="mono">{{ principles.quote_caption }}</figcaption>
+          {{/if}}
+        </figure>
+        {{/if}}
+        {{#if principles.items}}
+        <ol class="principle-grid">
+          {{#each principles.items}}
+          <li class="principle reveal"{{ delay 80 4 }}>
+            <span class="principle-num mono">{{ @num }}</span>
+            <h3>{{ title }}</h3>
+            <p>{{ text }}</p>
+            {{#if projectHref}}
+            <a class="link-arrow" href="{{ projectHref }}">See it in {{ projectName }} {{ icon "arrow-right" }}</a>
+            {{/if}}
+          </li>
+          {{/each}}
+        </ol>
+        {{/if}}
+        {{#if principles.closing}}
+        <p class="principles-closing reveal">{{ md principles.closing }}</p>
+        {{/if}}
+      </div>
+    </section>
+    {{/if}}
+
     <!-- ── Skills ─────────────────────────────────────────────────────────── -->
-    {{#if skillGroups}}
-    <section class="section section-alt" id="skills" data-section="Skills">
+    {{#if show.skills}}
+    <section class="section" id="skills" data-section="Skills">
       <div class="container">
         <header class="section-head reveal">
-          <p class="eyebrow">{{ home.skills.eyebrow }}</p>
+          <p class="eyebrow"><span class="eyebrow-num">{{ num.skills }}</span>{{ home.skills.eyebrow }}</p>
           <h2 class="section-title">{{ md home.skills.title }}</h2>
           {{#if home.skills.intro}}
           <p class="section-intro">{{ home.skills.intro }}</p>
@@ -347,12 +488,85 @@
     </section>
     {{/if}}
 
-    <!-- ── Education & credentials ────────────────────────────────────────── -->
-    {{#if education}}
-    <section class="section" id="education" data-section="Education">
+    <!-- ── Awards & honours ───────────────────────────────────────────────── -->
+    {{#if show.awards}}
+    <section class="section section-alt" id="awards" data-section="Awards">
       <div class="container">
         <header class="section-head reveal">
-          <p class="eyebrow">{{ home.education.eyebrow }}</p>
+          <p class="eyebrow"><span class="eyebrow-num">{{ num.awards }}</span>{{ home.awards.eyebrow }}</p>
+          <h2 class="section-title">{{ md home.awards.title }}</h2>
+          {{#if home.awards.intro}}
+          <p class="section-intro">{{ home.awards.intro }}</p>
+          {{/if}}
+        </header>
+        <ul class="awards">
+          {{#each awards}}
+          <li class="award reveal">
+            <p class="award-year mono">{{ year }}</p>
+            <p class="award-distinction{{#if highlight}} is-highlight{{/if}}">{{#if distinction}}{{ distinction }}{{else}}Award{{/if}}</p>
+            <div class="award-body">
+              <h3>{{ title }}</h3>
+              {{#if issuer}}
+              <p class="award-issuer">{{ issuer }}</p>
+              {{/if}}
+              {{#if description}}
+              <p>{{ description }}</p>
+              {{/if}}
+              {{#if url}}
+              <a class="link-arrow" href="{{ url }}" target="_blank" rel="noopener">Read more {{ icon "arrow" }}</a>
+              {{/if}}
+            </div>
+            {{#if imageSrc}}
+            <div class="award-image" data-gallery-group="{{ title }}">
+              <script type="application/json" data-gallery>{{{ galleryJson }}}</script>
+              <button class="thumb" type="button" data-gallery-open aria-label="Open the photo of {{ title }}"><img src="{{ imageSrc }}" alt="" loading="lazy"></button>
+            </div>
+            {{/if}}
+          </li>
+          {{/each}}
+        </ul>
+      </div>
+    </section>
+    {{/if}}
+
+    <!-- ── Press & talks ──────────────────────────────────────────────────── -->
+    {{#if show.press}}
+    <section class="section" id="press" data-section="Press">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span class="eyebrow-num">{{ num.press }}</span>{{ home.press.eyebrow }}</p>
+          <h2 class="section-title">{{ md home.press.title }}</h2>
+          {{#if home.press.intro}}
+          <p class="section-intro">{{ home.press.intro }}</p>
+          {{/if}}
+        </header>
+        <ul class="press-grid">
+          {{#each press}}
+          <li class="press-card reveal{{#if featured}} is-featured{{/if}}">
+            <a href="{{ url }}" target="_blank" rel="noopener">
+              {{#if imageSrc}}
+              <img src="{{ imageSrc }}" alt="" loading="lazy" decoding="async">
+              {{/if}}
+              <span class="press-meta mono"><b>{{ source }}</b><span class="press-kind">{{ kindLabel }}</span></span>
+              <h3>{{ title }}</h3>
+              {{#if description}}
+              <p>{{ description }}</p>
+              {{/if}}
+              <span class="press-foot"><span>{{ dateLabel }}{{#if author}} · By {{ author }}{{/if}}</span><span class="press-go">{{ icon "arrow" }}</span></span>
+            </a>
+          </li>
+          {{/each}}
+        </ul>
+      </div>
+    </section>
+    {{/if}}
+
+    <!-- ── Education & credentials ────────────────────────────────────────── -->
+    {{#if show.education}}
+    <section class="section{{#if show.educationAlt}} section-alt{{/if}}" id="education" data-section="Education">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span class="eyebrow-num">{{ num.education }}</span>{{ home.education.eyebrow }}</p>
           <h2 class="section-title">{{ md home.education.title }}</h2>
         </header>
         <div class="edu-grid">
@@ -395,19 +609,6 @@
             </div>
           </article>
           {{/if}}
-          {{#if awards}}
-          <article class="edu-card reveal">
-            <span class="edu-icon">{{ icon "award" }}</span>
-            <div>
-              <h3>Awards &amp; honours</h3>
-              <ul class="cred-list">
-                {{#each awards}}
-                <li><b>{{ title }}</b><span>{{ issuer }}{{#if year}} · {{ year }}{{/if}}</span>{{#if description}}<span>{{ description }}</span>{{/if}}</li>
-                {{/each}}
-              </ul>
-            </div>
-          </article>
-          {{/if}}
           {{#if languages}}
           <article class="edu-card reveal">
             <span class="edu-icon">{{ icon "web" }}</span>
@@ -422,6 +623,40 @@
           </article>
           {{/if}}
         </div>
+      </div>
+    </section>
+    {{/if}}
+
+    <!-- ── Organisations: a scrolling strip ───────────────────────────────── -->
+    {{#if show.affiliations}}
+    <section class="section affiliations" id="organisations" data-section="Organisations">
+      <div class="container">
+        <header class="section-head section-head-split reveal">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-num">{{ num.affiliations }}</span>{{ affiliations.eyebrow }}</p>
+            <h2 class="section-title">{{ md affiliations.title }}</h2>
+            {{#if affiliations.intro}}
+            <p class="section-intro">{{ affiliations.intro }}</p>
+            {{/if}}
+          </div>
+          <p class="section-aside mono">{{ affiliations.items.length }} organisations</p>
+        </header>
+      </div>
+      <div class="marquee reveal">
+        <ul class="marquee-track" style="--marquee-duration: {{ affiliations.duration }}s">
+          {{#each affiliations.track}}
+          <li{{#if copy}} aria-hidden="true"{{/if}}>
+            {{#if url}}<a class="org-card" href="{{ url }}" target="_blank" rel="noopener"{{#if copy}} tabindex="-1"{{/if}} title="{{ name }}{{#if role}} — {{ role }}{{/if}}">{{else}}<div class="org-card" title="{{ name }}{{#if role}} — {{ role }}{{/if}}">{{/if}}
+              {{#if logoSrc}}
+              <img src="{{ logoSrc }}" alt="{{#unless copy}}{{ name }}{{/unless}}" loading="eager" fetchpriority="low" decoding="async">
+              {{else}}
+              <b>{{ name }}</b>
+              {{/if}}
+              {{#if role}}<small>{{ role }}</small>{{/if}}
+            {{#if url}}</a>{{else}}</div>{{/if}}
+          </li>
+          {{/each}}
+        </ul>
       </div>
     </section>
     {{/if}}
@@ -446,96 +681,11 @@
       </div>
     </section>
 
-    <!-- ── Contact ────────────────────────────────────────────────────────── -->
-    <section class="section section-alt" id="contact" data-section="Contact">
-      <div class="container contact-grid">
-        <div class="contact-copy reveal">
-          <p class="eyebrow">{{ home.contact.eyebrow }}</p>
-          <h2 class="section-title">{{ md home.contact.title }}</h2>
-          <p class="section-intro">{{ home.contact.text }}</p>
-          <ul class="contact-list">
-            {{#if profile.email}}
-            <li><a href="mailto:{{ profile.email }}">{{ icon "mail" }}<span><small>Email</small>{{ profile.email }}</span></a></li>
-            {{/if}}
-            {{#if profile.phone}}
-            <li><a href="{{ profile.phoneLink }}">{{ icon "phone" }}<span><small>Phone</small>{{ profile.phone }}</span></a></li>
-            {{/if}}
-            {{#if profile.whatsappLink}}
-            <li><a href="{{ profile.whatsappLink }}" target="_blank" rel="noopener">{{ icon "whatsapp" }}<span><small>WhatsApp</small>Message me</span></a></li>
-            {{/if}}
-            {{#if profile.location}}
-            <li><span class="contact-static">{{ icon "pin" }}<span><small>Based in</small>{{ profile.location }}</span></span></li>
-            {{/if}}
-          </ul>
-          {{#if socials}}
-          <ul class="socials socials-lg" aria-label="Profiles">
-            {{#each socials}}
-            <li><a href="{{ url }}" target="_blank" rel="noopener me" data-social="{{ label }}" aria-label="{{ label }}" title="{{ label }}">{{ icon network }}</a></li>
-            {{/each}}
-          </ul>
-          {{/if}}
-        </div>
-        <form class="contact-form reveal" data-contact-form data-endpoint="{{ site.form_endpoint }}" data-mailto="{{ profile.email }}" novalidate>
-          <div class="form-row">
-            <label class="field">
-              <span>Your name</span>
-              <input name="name" type="text" autocomplete="name" required>
-            </label>
-            <label class="field">
-              <span>Your email</span>
-              <input name="email" type="email" autocomplete="email" required>
-            </label>
-          </div>
-          {{#if contactReasons}}
-          <label class="field">
-            <span>What’s this about?</span>
-            <select name="reason">
-              {{#each contactReasons}}
-              <option>{{ . }}</option>
-              {{/each}}
-            </select>
-          </label>
-          {{/if}}
-          <label class="field">
-            <span>Message</span>
-            <textarea name="message" rows="5" required></textarea>
-          </label>
-          <input class="visually-hidden" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <input type="hidden" name="_subject" value="New message from your portfolio">
-          <div class="form-foot">
-            <button class="btn btn-primary" type="submit">{{ icon "send" }} Send message</button>
-            <p class="form-status" data-form-status role="status" aria-live="polite"></p>
-          </div>
-        </form>
-      </div>
-    </section>
+{{> contact }}
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">{{#if profile.photoSrc}}<img src="{{ profile.photoSrc }}" alt="" width="36" height="36">{{else}}{{ profile.initials }}{{/if}}</span><span class="brand-name">{{ profile.name }}</span></a>
-        <p class="footer-note">© {{ currentYear }} {{ profile.name }} · {{ profile.headline }}</p>
-      </div>
-      <nav class="footer-links" aria-label="Footer">
-        <a href="{{ downloads.resume.page }}">Résumé</a>
-        <a href="{{ downloads.cv.page }}">CV</a>
-        <a href="#contact">Contact</a>
-        <a class="to-top" href="#top">{{ icon "arrow-up" }} Back to top</a>
-      </nav>
-    </div>
-  </footer>
-
-  <dialog class="lightbox" data-lightbox aria-label="Project gallery">
-    <div class="lightbox-bar">
-      <p class="lightbox-title"><b data-lightbox-project></b> <span class="mono" data-lightbox-count></span></p>
-      <button class="icon-btn" type="button" data-lightbox-close aria-label="Close">{{ icon "close" }}</button>
-    </div>
-    <div class="lightbox-stage" data-lightbox-stage></div>
-    <p class="lightbox-caption" data-lightbox-caption></p>
-    <button class="lightbox-nav lightbox-prev" type="button" data-lightbox-prev aria-label="Previous">{{ icon "chevron-left" }}</button>
-    <button class="lightbox-nav lightbox-next" type="button" data-lightbox-next aria-label="Next">{{ icon "chevron-right" }}</button>
-  </dialog>
+{{> footer }}
+{{> lightbox }}
 
   <script src="{{ v "js/site.js" }}" defer></script>
 </body>

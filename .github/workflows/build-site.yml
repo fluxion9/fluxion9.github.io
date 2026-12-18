@@ -1,7 +1,17 @@
-# Builds the portfolio whenever content, design or code changes on main (including every save from
-# the admin app), commits the generated pages and PDFs, and publishes the site to GitHub Pages.
-# One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions", and
+# Builds the portfolio from the admin's content API and publishes it to GitHub Pages.
+#
+# No personal access token anywhere: every 10 minutes this workflow asks the admin for its content
+# revision (GET <api>/api/public/version) and compares it with the revision the live site was built
+# from (<site>/build.json). Only when they differ does it build and deploy. Pushes of code or design
+# to main, and "Run workflow" on GitHub, always build.
+#
+# After each build, the content it used is saved into content/ (a backup in the repository's
+# history), committed with the workflow's own built-in token.
+#
+# One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions";
 # Settings → Actions → General → Workflow permissions: "Read and write permissions".
+# Optional repository variables (Settings → Secrets and variables → Actions → Variables):
+# PORTFOLIO_API_URL (the admin's address) and SITE_URL (the website's address).
 name: Build and deploy site
 
 on:
@@ -9,59 +19,88 @@ on:
     branches: [main]
     paths-ignore:
       - 'admin-app/**'
+      - 'content/**'
       - '**.md'
       - 'LICENSE*'
+  schedule:
+    - cron: '*/10 * * * *'
   workflow_dispatch:
+  repository_dispatch:
+    types: [content-changed]
 
 permissions:
   contents: write
   pages: write
   id-token: write
+  actions: write
 
-# Saves made in quick succession build one after another, never in parallel.
+# Builds run one after another, never in parallel.
 concurrency:
   group: build-site
   cancel-in-progress: false
 
+env:
+  PORTFOLIO_API_URL: ${{ vars.PORTFOLIO_API_URL || 'https://portfolio-admin-z3ch.onrender.com' }}
+  SITE_URL: ${{ vars.SITE_URL || 'https://fluxion9.github.io' }}
+
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.compare.outputs.build }}
+    steps:
+      - name: Has the content changed since the live build?
+        id: compare
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # The admin may be asleep (Render's free plan): retries give it time to wake up.
+          if ! latest=$(curl -fsS --retry 6 --retry-delay 10 --retry-all-errors --max-time 60 "$PORTFOLIO_API_URL/api/public/version" | jq -r '.revision'); then
+            echo "The content API isn't reachable right now; trying again at the next check."
+            echo "build=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          live=$(curl -fsS --max-time 20 "$SITE_URL/build.json?t=$(date +%s)" | jq -r '.revision // -1' || echo -1)
+          echo "Content revision: $latest · live site built from: $live"
+          if [ "$latest" != "$live" ]; then echo "build=true" >> "$GITHUB_OUTPUT"; else echo "build=false" >> "$GITHUB_OUTPUT"; fi
+
+      # GitHub pauses scheduled workflows after 60 days without repository activity; re-enabling
+      # once a day keeps the automatic updates running.
+      - name: Keep the schedule running
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%H)" = "00" ] && [ "$(date -u +%M)" -lt 10 ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/build-site.yml/enable" || true
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}   # latest main, including any earlier build commits
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      # ubuntu-latest comes with Google Chrome, which prints resume.pdf and cv.pdf.
-      - name: Build pages and PDFs
-        run: node build.mjs
+      # ubuntu-latest comes with Google Chrome, which prints resume.pdf and cv.pdf. If the API
+      # can't be reached, the build fails on purpose and the previous site stays online.
+      - name: Build the site from the content API
+        run: node build.mjs --snapshot
 
-      - name: Commit generated pages
+      - name: Back up the content in the repository
         run: |
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "Pages already up to date."
-            exit 0
-          fi
+          if [ -z "$(git status --porcelain content)" ]; then echo "Content backup already up to date."; exit 0; fi
           git config user.name "portfolio-site-builder"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "Build site from ${GITHUB_SHA::7}"
+          git add content
+          git commit -m "Back up content (revision $(jq -r .revision _site/build.json))"
           for attempt in 1 2 3; do
             git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
             sleep 5
           done
-          echo "Could not push the built pages." >&2
-          exit 1
-
-      # Only the files browsers need: not the admin app, content, templates or build scripts.
-      - name: Collect the public files
-        run: |
-          rsync -a --exclude .git --exclude .github --exclude admin-app --exclude content --exclude src \
-            --exclude scripts --exclude node_modules --exclude build.mjs --exclude 'package*.json' \
-            --exclude '*.md' --exclude 'LICENSE*' ./ _site/
+          echo "::warning::Could not push the content backup; the site is still deployed."
 
       - uses: actions/upload-pages-artifact@v3
         with:

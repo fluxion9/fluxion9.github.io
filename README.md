@@ -1,63 +1,52 @@
 # fluxion9.github.io
 
-Isaac J. Newton's portfolio — <https://fluxion9.github.io>. A fast, dependency-free static site
-with a downloadable **résumé** (one page) and **CV** (everything) as PDFs, edited through a
-separate admin app (`admin-app/`, hosted on Render) that also shows visitor analytics.
+Isaac J. Newton's website — <https://fluxion9.github.io>. A fast, static, dependency-free site with
+the full story (My story, an interactive Journey, experience, impact numbers, projects with their own
+pages, how I build, skills, education, organisations) plus a downloadable **résumé** (one page) and
+**CV** (everything) as PDFs.
+
+Content is edited in the **admin** ([`admin-app/`](admin-app/), on Render), which is also the
+site's **content API**:
 
 ```
-Save in the admin ──► content/*.json committed to GitHub
-                  ──► "Build and deploy site" GitHub Action runs node build.mjs
-                      (pages + resume.pdf + cv.pdf, printed by headless Chrome)
-                  ──► generated files committed and published to GitHub Pages
+Admin (MongoDB) ──► GET /api/public/site ──► "Build and deploy site" workflow ──► GitHub Pages
+                                              (checks every 10 min; no token needed)
+Website ──► contact form & anonymous stats ──► the admin (Messages, Analytics)
 ```
 
 ## Pages
 
 | Address | What |
 | --- | --- |
-| `/` | The portfolio: about, experience, projects (with filters), skills, education, contact form |
-| `/resume/`, `/resume.pdf` | One-page résumé: items marked **Include on résumé**, with limits set in the admin |
-| `/cv/`, `/cv.pdf` | Full CV: every published job, project, school and credential |
-
-Every "Download résumé" button downloads the PDF; the online versions have Print and Download buttons.
+| `/` | Hero, my story, journey, experience, impact, projects, how I build, skills, awards & press (when added), education, organisations, contact |
+| `/projects/<name>/` | A page for every project: overview, key points, gallery, tech, links, files |
+| `/resume/`, `/resume.pdf` | One-page résumé (items marked **Include on résumé**) |
+| `/cv/`, `/cv.pdf` | Full CV |
+| `/build.json` | The content revision the live site was built from |
 
 ## Editing content
 
-Use the admin app (see [admin-app/README.md](admin-app/README.md) to deploy it), or edit the JSON in
-`content/` directly and push:
+Use the admin — see [admin-app/README.md](admin-app/README.md). Changes go live within about
+10 minutes (or straight away with a deploy hook). `content/` in this repository is a **backup**
+that the workflow refreshes after each build; editing it doesn't change the site (except on a
+first-time import into an empty database — see the admin's README).
 
-- `content/profile.json`, `skills.json`, `credentials.json`, `settings.json`
-- `content/pages/home.json` (section text) and `content/pages/resume.json` (résumé & CV options)
-- `content/experience/`, `content/projects/`, `content/education/` — one file per item
-
-In headings, wrap words in `*asterisks*` to show them in the accent colour. Images can be a path in
-this repository (`images/…`) or a Cloudinary URL (resized and optimised automatically).
+In headings, wrap words in `*asterisks*` to show them in the accent colour.
 
 ## One-time setup
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
-2. **Settings → Actions → General → Workflow permissions → Read and write permissions**, so the
-   workflow can commit the generated pages.
-3. Deploy the admin on Render: [admin-app/README.md](admin-app/README.md).
+2. **Settings → Actions → General → Workflow permissions → Read and write permissions** (for the content backup commit).
+3. Optional: **Settings → Secrets and variables → Actions → Variables** → `PORTFOLIO_API_URL` if the admin moves.
 
 ## How it's built
 
-- `src/index.html`, `src/resume.html`, `src/404.html` — the design, with `{{ placeholders }}`
-  (engine: `scripts/lib/template.mjs`).
-- `css/site.css`, `css/resume.css`, `js/site.js` — styles and the (dependency-free) script:
-  theme switch, menu, project filters, contact form and anonymous analytics.
-- `build.mjs` — reads `content/`, writes `index.html`, `resume/`, `cv/`, `404.html`, `sitemap.xml`
-  and `robots.txt`, then prints `resume.pdf` and `cv.pdf` with headless Chrome (PDFs are byte-identical
-  when nothing changed, so rebuilds don't create empty commits).
-
-Generated files are overwritten on every build — change `content/` or `src/` instead.
+- `src/index.html`, `src/project.html`, `src/resume.html`, `src/404.html` and `src/partials/` — the design, with `{{ placeholders }}` (engine: `scripts/lib/template.mjs`).
+- `css/site.css`, `css/resume.css`, `js/site.js` — styles and the dependency-free script: theme, menu, journey timeline, counters, gallery viewer, project filters, contact form, anonymous analytics.
+- `build.mjs` — loads the content (API or `content/`), writes everything into `_site/`, and prints `resume.pdf` and `cv.pdf` with headless Chrome.
 
 ```bash
-node build.mjs                      # needs Chrome for the PDFs (or set CHROME_PATH=/path/to/chrome)
-python3 -m http.server 8000         # preview at http://localhost:8000
+node build.mjs                                   # from content/ (needs Chrome for the PDFs, or CHROME_PATH)
+npm run build:api                                # from the live admin's API
+npm run serve                                    # preview at http://localhost:8000
 ```
-
-## Contact form
-
-Messages go to the Formspree form set in **Site settings → Contact form endpoint**. With no endpoint,
-the form opens the visitor's email app addressed to the email in your profile.

@@ -1,0 +1,19 @@
+{
+  "year": "2024",
+  "title": "Graduation, and energy at scale",
+  "published": true,
+  "labels": [
+    "B.Eng. completed",
+    "OneGrid Energies",
+    "Switch Maxwell"
+  ],
+  "summary": "I completed my degree, joined OneGrid Energies, and started the firmware for Switch Maxwell.",
+  "body": "I finished my B.Eng. at the University of Nigeria, Nsukka, and joined OneGrid Energies as a software and hardware engineer, working remotely on embedded and energy-monitoring systems, web services, and the code that connects hardware to software platforms.\n\nAt Switch Electric I began Switch Maxwell, the firmware for a single-phase LoRaWAN smart energy meter: a two-microcontroller design with Ed25519-signed energy reports, remote load control and signed firmware updates over the air.",
+  "photos": [
+    {
+      "media": "images/switch-maxwell-diagram.jpg",
+      "caption": "Switch Maxwell system diagram",
+      "alt": "Switch Maxwell system diagram"
+    }
+  ]
+}

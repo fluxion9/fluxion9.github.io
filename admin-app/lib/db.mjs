@@ -1,4 +1,10 @@
-// The admin's own data, in MongoDB (e.g. MongoDB Atlas):
+// Everything the admin keeps, in MongoDB (e.g. MongoDB Atlas):
+//   content      — the website's content: one document per page or item, keyed by its path
+//                  (content/profile.json, content/projects/boqbox.json…). Served to the website by
+//                  /api/public/site. Deleted items are kept as tombstones (deletedAt).
+//   meta         — the content revision: a counter that goes up with every save, so the website
+//                  can tell when it needs rebuilding
+//   messages     — contact-form messages (the inbox)
 //   users        — the team: email (_id), name, role, password hash
 //   login_links  — emailed sign-in links already used (keeps each link single-use across restarts)
 //   rate_limits  — sign-in attempt counters
@@ -9,10 +15,8 @@
 //   settings     — admin settings changed from the app (e.g. which websites may send visits)
 // Expired link/limit records, year-old activity and analytics older than ANALYTICS_RETENTION_DAYS
 // are removed automatically (TTL indexes).
-// Website content is NOT stored here — it stays as files in GitHub (see store.mjs).
-//
 // Without MONGODB_URI in local mode, an in-memory version is used (data is lost on restart).
-import { MongoClient } from 'mongodb';
+import { MongoClient, ObjectId } from 'mongodb';
 import { config } from './config.mjs';
 
 const YEAR_SECONDS = 365 * 24 * 3600;
@@ -49,7 +53,10 @@ function mongoDb() {
         ttlIndex(col('analytics_views'), 'at', ANALYTICS_SECONDS),
         ttlIndex(col('analytics_events'), 'at', ANALYTICS_SECONDS),
         col('analytics_views').createIndex({ lastSeen: -1 }),
-        col('analytics_salts').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+        col('analytics_salts').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        col('content').createIndex({ dir: 1 }),
+        col('messages').createIndex({ at: -1 }),
+        col('messages').createIndex({ status: 1, at: -1 })
       ]);
     },
     async ping() { await db.command({ ping: 1 }); return true; },
@@ -105,6 +112,73 @@ function mongoDb() {
         .map(({ _id, ...entry }) => ({ id: String(_id), ...entry }))
     },
 
+    // Website content. `sha` is a hash of the data: saves must send the sha they read, so a save
+    // can never silently overwrite someone else's newer change.
+    content: {
+      all: async () => (await col('content').find({ deletedAt: null }).toArray()).map(fromContent),
+      list: async dir => (await col('content').find({ dir, deletedAt: null }).sort({ _id: 1 }).toArray()).map(fromContent),
+      get: async path => { const doc = await col('content').findOne({ _id: path, deletedAt: null }); return doc ? fromContent(doc) : null; },
+      // Every path ever stored, including deleted ones (so seeding never brings a deleted item back).
+      paths: async () => (await col('content').find({}, { projection: { _id: 1 } }).toArray()).map(doc => doc._id),
+      async create(path, fields) {
+        const doc = { _id: path, ...fields, deletedAt: null, createdAt: new Date() };
+        try { await col('content').insertOne(doc); return true; }
+        catch (error) {
+          if (error.code !== 11000) throw error;
+          // Re-using the address of a deleted item.
+          const result = await col('content').updateOne({ _id: path, deletedAt: { $ne: null } }, { $set: { ...fields, deletedAt: null, createdAt: new Date() } });
+          return result.modifiedCount === 1;
+        }
+      },
+      async update(path, expectedSha, fields) {
+        const result = await col('content').updateOne({ _id: path, sha: expectedSha, deletedAt: null }, { $set: fields });
+        return result.matchedCount === 1;
+      },
+      async remove(path, expectedSha, by) {
+        const result = await col('content').updateOne({ _id: path, sha: expectedSha, deletedAt: null }, { $set: { deletedAt: new Date(), deletedBy: by } });
+        return result.matchedCount === 1;
+      }
+    },
+
+    meta: {
+      async bump(by) {
+        const doc = await col('meta').findOneAndUpdate({ _id: 'content' }, { $inc: { revision: 1 }, $set: { updatedAt: new Date(), updatedBy: by } }, { upsert: true, returnDocument: 'after' });
+        return doc;
+      },
+      get: async () => (await col('meta').findOne({ _id: 'content' })) || { revision: 0, updatedAt: null },
+      getKey: async key => (await col('meta').findOne({ _id: key })) || null,
+      setKey: (key, fields) => col('meta').updateOne({ _id: key }, { $set: fields }, { upsert: true })
+    },
+
+    messages: {
+      add: async message => (await col('messages').insertOne({ at: new Date(), status: 'new', starred: false, note: '', ...message })).insertedId.toString(),
+      async list({ status, q, limit = 50, skip = 0 } = {}) {
+        const filter = {};
+        if (status === 'starred') filter.starred = true;
+        else if (status && status !== 'all') filter.status = status;
+        else filter.status = { $ne: 'spam' };
+        if (q) {
+          const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+          filter.$or = [{ name: rx }, { email: rx }, { message: rx }, { reason: rx }];
+        }
+        const [items, total] = await Promise.all([
+          col('messages').find(filter).sort({ at: -1 }).skip(skip).limit(limit).toArray(),
+          col('messages').countDocuments(filter)
+        ]);
+        return { items: items.map(fromMessage), total };
+      },
+      async counts() {
+        const rows = await col('messages').aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]).toArray();
+        const counts = Object.fromEntries(rows.map(row => [row._id, row.n]));
+        counts.starred = await col('messages').countDocuments({ starred: true });
+        return counts;
+      },
+      get: async id => { const doc = await col('messages').findOne({ _id: objectId(id) }); return doc ? fromMessage(doc) : null; },
+      update: (id, fields) => col('messages').updateOne({ _id: objectId(id) }, { $set: fields }),
+      remove: id => col('messages').deleteOne({ _id: objectId(id) }),
+      all: async () => (await col('messages').find().sort({ at: -1 }).toArray()).map(fromMessage)
+    },
+
     settings: {
       get: async key => (await col('settings').findOne({ _id: key }))?.value ?? null,
       set: (key, value, by) => col('settings').updateOne({ _id: key }, { $set: { value, updatedAt: new Date(), updatedBy: by } }, { upsert: true })
@@ -139,12 +213,16 @@ function mongoDb() {
   };
 }
 const fromDoc = ({ _id, ...user }) => ({ email: _id, ...user });
+const fromContent = ({ _id, ...doc }) => ({ path: _id, ...doc });
+const fromMessage = ({ _id, ...message }) => ({ id: String(_id), ...message });
+const objectId = id => { try { return new ObjectId(String(id)); } catch { throw Object.assign(new Error('Message not found.'), { status: 404 }); } };
 
 // ---------------------------------------------------------------- in memory (local development)
 
 function memoryDb() {
   const users = new Map(); const links = new Map(); const limits = new Map(); const activity = [];
   const salts = new Map(); const views = new Map(); const events = []; const settings = new Map();
+  const content = new Map(); const meta = {}; const messages = []; let messageSeq = 0;
   const inRange = (from, to) => item => item.at >= from && item.at < to;
   const withoutTitle = ({ title, ...view }) => view;
   return {
@@ -176,6 +254,53 @@ function memoryDb() {
     activity: {
       log: async entry => { activity.unshift({ id: String(activity.length + 1), at: new Date(), ...entry }); activity.length = Math.min(activity.length, 1000); },
       recent: async (limit = 100) => activity.slice(0, limit)
+    },
+    content: {
+      all: async () => [...content.values()].filter(doc => !doc.deletedAt).map(doc => structuredClone(doc)),
+      list: async dir => [...content.values()].filter(doc => doc.dir === dir && !doc.deletedAt).sort((a, b) => a.path.localeCompare(b.path)).map(doc => structuredClone(doc)),
+      get: async path => { const doc = content.get(path); return doc && !doc.deletedAt ? structuredClone(doc) : null; },
+      paths: async () => [...content.keys()],
+      async create(path, fields) {
+        if (content.has(path) && !content.get(path).deletedAt) return false;
+        content.set(path, structuredClone({ path, ...fields, deletedAt: null, createdAt: new Date() }));
+        return true;
+      },
+      async update(path, expectedSha, fields) {
+        const doc = content.get(path);
+        if (!doc || doc.deletedAt || doc.sha !== expectedSha) return false;
+        Object.assign(doc, structuredClone(fields));
+        return true;
+      },
+      async remove(path, expectedSha, by) {
+        const doc = content.get(path);
+        if (!doc || doc.deletedAt || doc.sha !== expectedSha) return false;
+        doc.deletedAt = new Date(); doc.deletedBy = by;
+        return true;
+      }
+    },
+    meta: {
+      async bump(by) { meta.content = { revision: (meta.content?.revision || 0) + 1, updatedAt: new Date(), updatedBy: by }; return { ...meta.content }; },
+      get: async () => ({ revision: 0, updatedAt: null, ...meta.content }),
+      getKey: async key => (meta[key] ? { ...meta[key] } : null),
+      setKey: async (key, fields) => { meta[key] = { ...meta[key], ...fields }; }
+    },
+    messages: {
+      async add(message) { const id = String(++messageSeq); messages.unshift({ id, at: new Date(), status: 'new', starred: false, note: '', ...message }); return id; },
+      async list({ status, q, limit = 50, skip = 0 } = {}) {
+        let items = messages.filter(m => status === 'starred' ? m.starred : status && status !== 'all' ? m.status === status : m.status !== 'spam');
+        if (q) { const needle = q.toLowerCase(); items = items.filter(m => [m.name, m.email, m.message, m.reason].some(v => String(v || '').toLowerCase().includes(needle))); }
+        return { items: items.slice(skip, skip + limit).map(m => ({ ...m })), total: items.length };
+      },
+      async counts() {
+        const counts = {};
+        for (const m of messages) counts[m.status] = (counts[m.status] || 0) + 1;
+        counts.starred = messages.filter(m => m.starred).length;
+        return counts;
+      },
+      get: async id => { const m = messages.find(item => item.id === String(id)); return m ? { ...m } : null; },
+      update: async (id, fields) => { const m = messages.find(item => item.id === String(id)); if (m) Object.assign(m, fields); },
+      remove: async id => { const i = messages.findIndex(item => item.id === String(id)); if (i >= 0) messages.splice(i, 1); },
+      all: async () => messages.map(m => ({ ...m }))
     },
     settings: {
       get: async key => (settings.has(key) ? structuredClone(settings.get(key)) : null),

@@ -1,47 +1,66 @@
 # Admin app: the content sections and the fields you see when editing the portfolio.
-# Each folder collection edits one JSON file per item in content/<folder>/; each "files" collection
-# edits fixed files. Widgets: string, text, number, boolean, select (options, multiple), image, file,
-# list (field / fields), object (fields, collapsed). Add `required: false` for optional fields and a
-# `hint` to explain a field. Changes here apply after the app is redeployed.
+# Content is stored in MongoDB (one document per page or item) and served to the website by
+# GET /api/public/site; the website is rebuilt from it. Paths like content/profile.json are the
+# keys of those documents (and where `npm run export-content` writes a backup copy).
+#
+# "files" collections edit fixed pages; "folder" collections hold any number of items.
+# `group` and `icon` place a collection (or one of its files) in the admin's sidebar.
+# Widgets: string, text, number, boolean, select (options, multiple), image, file (accept: media,
+# any), list (field / fields), object (fields, collapsed). Field options: required: false, hint,
+# default, pattern [regex, message], half: true (two per row on wide screens).
+# Changes here apply after the admin is redeployed.
 
 site_url: https://fluxion9.github.io
 
 # Reusable field definitions ───────────────────────────────────────────────────────────────────
 x-hints:
-  heading: &heading_hint 'Wrap words in \*asterisks\* to show them in the accent colour, e.g. Selected \*work\*.'
+  heading: &heading_hint 'Wrap words in *asterisks* to show them in the accent colour, e.g. Selected *work*.'
   date: &date_pattern ['^\d{4}(-(0[1-9]|1[0-2]))?$', 'Use YYYY or YYYY-MM, e.g. 2021 or 2021-07.']
 x-section: &section
   widget: object
   collapsed: true
   fields:
-    - { label: 'Small label', name: eyebrow, widget: string }
-    - { label: 'Heading', name: title, widget: string, hint: *heading_hint }
+    - { label: 'Small label', name: eyebrow, widget: string, half: true }
+    - { label: 'Heading', name: title, widget: string, hint: *heading_hint, half: true }
     - { label: 'Introduction', name: intro, widget: text, required: false }
-x-on-resume: &on_resume { label: 'Include on résumé', name: on_resume, widget: boolean, default: true, hint: 'The one-page résumé (resume.pdf) only shows items with this on. The full CV shows everything that is published.' }
-x-published: &published { label: 'Published', name: published, widget: boolean, default: true, hint: 'Turn off to hide it everywhere without deleting it.' }
+x-on-resume: &on_resume { label: 'Include on résumé', name: on_resume, widget: boolean, default: true, half: true, hint: 'The one-page résumé (resume.pdf) only shows items with this on. The full CV shows everything that is published.' }
+x-published: &published { label: 'Published', name: published, widget: boolean, default: true, half: true, hint: 'Turn off to hide it everywhere without deleting it.' }
+x-visible: &visible { label: 'Show this section', name: visible, widget: boolean, default: true, hint: 'Turn off to hide the whole section on the website.' }
+x-photos: &photos
+  widget: list
+  required: false
+  label_singular: photo or video
+  summary: '{{caption}}'
+  fields:
+    - { label: 'Photo or video', name: media, widget: file, accept: media, hint: 'Upload, pick from the media library, or paste a link.' }
+    - { label: 'Caption', name: caption, widget: string, required: false }
+    - { label: 'Description (for screen readers)', name: alt, widget: string, required: false }
 
 collections:
-  # ── Profile & page text ─────────────────────────────────────────────────────────────────────
+  # ── Profile ─────────────────────────────────────────────────────────────────────────────────
   - name: profile
-    label: Profile & pages
-    description: 'Your name, headline, photo, contact details and social links; skills; certifications; and the text on each section of the site.'
+    label: Profile
+    group: Profile
+    icon: user
+    description: 'Who you are: name, headline, photo, contact details and social links.'
     files:
       - label: Profile
         name: profile
+        icon: user
         file: content/profile.json
         description: 'Used at the top of the site, in the footer, and at the top of your résumé and CV.'
         fields:
-          - { label: 'Full name', name: name, widget: string }
-          - { label: 'Headline', name: headline, widget: string, hint: 'Your main title, e.g. Electronic & Computer Engineer. Shown on the site and under your name on the résumé.' }
+          - { label: 'Full name', name: name, widget: string, half: true }
+          - { label: 'Headline', name: headline, widget: string, half: true, hint: 'Your main title, e.g. Electronic & Computer Engineer.' }
           - { label: 'Roles', name: roles, widget: list, field: { label: Role, name: role, widget: string }, hint: 'Rotate one by one at the top of the home page, e.g. Embedded Systems Engineer.' }
           - { label: 'Tagline', name: tagline, widget: text, hint: 'One or two sentences under your name.' }
-          - { label: 'Photo', name: photo, widget: image, required: false, hint: 'A square photo works best. Upload one, or use a path in the repository such as images/profile.jpg.' }
-          - { label: 'Location', name: location, widget: string, required: false, hint: 'e.g. Enugu, Nigeria' }
-          - { label: 'Email', name: email, widget: string, required: false, hint: 'Shown on the site, résumé and CV. Leave empty to hide (the contact form still works).' }
-          - { label: 'Phone', name: phone, widget: string, required: false, hint: 'As it should appear, e.g. +234 800 000 0000. Leave empty to hide.' }
-          - { label: 'WhatsApp number', name: whatsapp, widget: string, required: false, pattern: ['^\d{8,15}$', 'Digits only, with the country code, e.g. 2348000000000.'], hint: 'Digits only with country code. Leave empty to hide the WhatsApp link.' }
-          - { label: 'Open to opportunities', name: available, widget: boolean, default: true, hint: 'Shows a green status badge at the top of the site.' }
-          - { label: 'Status text', name: availability, widget: string, required: false, hint: 'e.g. Open to new opportunities' }
+          - { label: 'Photo', name: photo, widget: image, required: false, hint: 'A square photo works best.' }
+          - { label: 'Location', name: location, widget: string, required: false, half: true, hint: 'e.g. Enugu, Nigeria' }
+          - { label: 'Email', name: email, widget: string, required: false, half: true, hint: 'Shown on the site, résumé and CV. Leave empty to hide.' }
+          - { label: 'Phone', name: phone, widget: string, required: false, half: true, hint: 'As it should appear, e.g. +234 800 000 0000.' }
+          - { label: 'WhatsApp number', name: whatsapp, widget: string, required: false, half: true, pattern: ['^\d{8,15}$', 'Digits only, with the country code, e.g. 2348000000000.'], hint: 'Digits only with country code.' }
+          - { label: 'Open to opportunities', name: available, widget: boolean, default: true, half: true, hint: 'Shows a green status badge at the top of the site.' }
+          - { label: 'Status text', name: availability, widget: string, required: false, half: true, hint: 'e.g. Open to new opportunities' }
           - label: 'Social links'
             name: socials
             widget: list
@@ -51,6 +70,7 @@ collections:
               - label: Network
                 name: network
                 widget: select
+                half: true
                 options:
                   - { label: GitHub, value: github }
                   - { label: LinkedIn, value: linkedin }
@@ -60,11 +80,12 @@ collections:
                   - { label: YouTube, value: youtube }
                   - { label: Medium / blog, value: blog }
                   - { label: Other website, value: web }
-              - { label: 'Label', name: label, widget: string, hint: 'e.g. GitHub' }
+              - { label: 'Label', name: label, widget: string, half: true, hint: 'e.g. GitHub' }
               - { label: 'Link', name: url, widget: string, pattern: ['^https?://', 'Start with https://'] }
 
       - label: Skills
         name: skills
+        icon: chip
         file: content/skills.json
         description: 'Skill groups on the site and on your résumé and CV.'
         fields:
@@ -75,25 +96,14 @@ collections:
             summary: '{{name}}'
             fields:
               - { label: 'Group name', name: name, widget: string, hint: 'e.g. Languages, Backend & web, Hardware & embedded' }
-              - { label: 'Skills', name: skills, widget: list, hint: 'Separate skills with commas.' }
+              - { label: 'Skills', name: skills, widget: list, hint: 'Type a skill and press Enter.' }
 
       - label: Certifications, awards & languages
         name: credentials
+        icon: award
         file: content/credentials.json
-        description: 'Each list appears on the site and CV only when it has something in it.'
+        description: 'Each list appears on the site and CV only when it has something in it. Awards get their own section on the home page.'
         fields:
-          - label: 'Certifications'
-            name: certifications
-            widget: list
-            required: false
-            label_singular: certification
-            summary: '{{name}} — {{issuer}}'
-            fields:
-              - { label: 'Name', name: name, widget: string }
-              - { label: 'Issued by', name: issuer, widget: string, required: false }
-              - { label: 'Year', name: year, widget: string, required: false }
-              - { label: 'Link to credential', name: url, widget: string, required: false }
-              - *on_resume
           - label: 'Awards & honours'
             name: awards
             widget: list
@@ -102,9 +112,24 @@ collections:
             summary: '{{title}}'
             fields:
               - { label: 'Title', name: title, widget: string }
-              - { label: 'Awarded by', name: issuer, widget: string, required: false }
-              - { label: 'Year', name: year, widget: string, required: false }
+              - { label: 'Distinction', name: distinction, widget: string, required: false, half: true, hint: 'e.g. Winner, Finalist, 1st place, Fellow' }
+              - { label: 'Year', name: year, widget: string, required: false, half: true }
+              - { label: 'Awarded by', name: issuer, widget: string, required: false, half: true }
+              - { label: 'Link', name: url, widget: string, required: false, half: true }
               - { label: 'Description', name: description, widget: text, required: false }
+              - { label: 'Photo or certificate', name: image, widget: image, required: false }
+              - *on_resume
+          - label: 'Certifications'
+            name: certifications
+            widget: list
+            required: false
+            label_singular: certification
+            summary: '{{name}} — {{issuer}}'
+            fields:
+              - { label: 'Name', name: name, widget: string }
+              - { label: 'Issued by', name: issuer, widget: string, required: false, half: true }
+              - { label: 'Year', name: year, widget: string, required: false, half: true }
+              - { label: 'Link to credential', name: url, widget: string, required: false }
               - *on_resume
           - label: 'Languages'
             name: languages
@@ -113,12 +138,296 @@ collections:
             label_singular: language
             summary: '{{name}} — {{level}}'
             fields:
-              - { label: 'Language', name: name, widget: string }
-              - { label: 'Level', name: level, widget: string, required: false, hint: 'e.g. Native, Fluent, Professional' }
-          - { label: 'Interests', name: interests, widget: list, required: false, hint: 'Shown on the CV only. Separate with commas.' }
+              - { label: 'Language', name: name, widget: string, half: true }
+              - { label: 'Level', name: level, widget: string, required: false, half: true, hint: 'e.g. Native, Fluent, Professional' }
+          - { label: 'Interests', name: interests, widget: list, required: false, hint: 'Shown on the CV only.' }
 
+  # ── About me ────────────────────────────────────────────────────────────────────────────────
+  - name: about
+    label: About me
+    group: About me
+    icon: book
+    files:
+      - label: My story
+        name: story
+        icon: book
+        file: content/pages/story.json
+        description: 'The long-form “My story” section: who you are, how you got here, and what drives your work.'
+        fields:
+          - *visible
+          - { label: 'Small label', name: eyebrow, widget: string, half: true }
+          - { label: 'Heading', name: title, widget: string, hint: *heading_hint, half: true }
+          - { label: 'Opening paragraph', name: lead, widget: text, hint: 'Shown larger, in a serif type, at the start of the story.' }
+          - { label: 'Story', name: paragraphs, widget: list, field: { label: Paragraph, name: paragraph, widget: text }, hint: 'One paragraph per item.' }
+          - { label: 'Pull quote', name: pull_quote, widget: text, required: false, hint: 'A sentence that sums you up, shown large after the opening paragraph.' }
+          - label: 'Facts'
+            name: facts
+            widget: list
+            required: false
+            summary: '{{value}} — {{label}}'
+            hint: 'Short facts beside the story, e.g. “2021 — CTO at Switch Electric”.'
+            fields:
+              - { label: 'Value', name: value, widget: string, half: true }
+              - { label: 'Label', name: label, widget: string, half: true }
+          - { <<: *photos, label: 'Photos', name: photos, hint: 'The first photo appears beside the story on wide screens.' }
+
+      - label: Impact numbers
+        name: impact
+        icon: chart
+        file: content/pages/impact.json
+        description: 'The dark “By the numbers” band. Numbers can be counted automatically from your content.'
+        fields:
+          - *visible
+          - { label: 'Small label', name: eyebrow, widget: string, half: true }
+          - { label: 'Heading', name: title, widget: string, hint: *heading_hint, half: true }
+          - { label: 'Introduction', name: intro, widget: text, required: false }
+          - label: 'Numbers'
+            name: stats
+            widget: list
+            summary: '{{label}}'
+            max: 4
+            fields:
+              - label: 'Number'
+                name: source
+                widget: select
+                default: custom
+                options:
+                  - { label: 'Years of experience (counted)', value: years }
+                  - { label: 'Published projects (counted)', value: projects }
+                  - { label: 'Companies & organisations (counted)', value: companies }
+                  - { label: 'Technologies in projects (counted)', value: technologies }
+                  - { label: 'My own number', value: custom }
+              - { label: 'Your number', name: value, widget: string, required: false, half: true, hint: 'Only for “My own number”, e.g. 1200' }
+              - { label: 'Before the number', name: prefix, widget: string, required: false, half: true, hint: 'e.g. ₦ or $' }
+              - { label: 'After the number', name: suffix, widget: string, required: false, half: true, hint: 'e.g. + or %' }
+              - { label: 'Label', name: label, widget: string, half: true }
+              - { label: 'Small print', name: description, widget: string, required: false }
+
+      - label: How I build
+        name: principles
+        icon: compass
+        file: content/pages/principles.json
+        description: 'Your engineering philosophy: a guiding question and the principles behind your work, each backed by a project.'
+        fields:
+          - *visible
+          - { label: 'Small label', name: eyebrow, widget: string, half: true }
+          - { label: 'Caption under the question', name: quote_caption, widget: string, required: false, half: true }
+          - { label: 'Guiding question or quote', name: quote, widget: text }
+          - label: 'Principles'
+            name: principles
+            widget: list
+            summary: '{{title}}'
+            fields:
+              - { label: 'Title', name: title, widget: string, half: true }
+              - { label: 'Example project', name: project, widget: string, required: false, half: true, hint: 'Exact project name — links to its page.' }
+              - { label: 'Text', name: text, widget: text }
+          - { label: 'Closing line', name: closing, widget: string, required: false, hint: *heading_hint }
+
+      - label: Organisations
+        name: affiliations
+        icon: building
+        file: content/pages/affiliations.json
+        description: 'Companies and communities you’ve worked with, shown as a scrolling strip of logos (or names).'
+        fields:
+          - *visible
+          - { label: 'Small label', name: eyebrow, widget: string, half: true }
+          - { label: 'Heading', name: title, widget: string, hint: *heading_hint, half: true }
+          - { label: 'Introduction', name: intro, widget: text, required: false }
+          - label: 'Organisations'
+            name: items
+            widget: list
+            summary: '{{name}}'
+            fields:
+              - { label: 'Name', name: name, widget: string, half: true }
+              - { label: 'Your role', name: role, widget: string, required: false, half: true }
+              - { label: 'Logo', name: logo, widget: image, required: false, hint: 'Optional. Without a logo, the name is shown.' }
+              - { label: 'Website', name: url, widget: string, required: false }
+
+  - name: journey
+    label: Journey
+    label_singular: Chapter
+    group: About me
+    icon: timeline
+    description: 'The interactive year-by-year timeline. One chapter per year (or period); projects from that year are linked automatically.'
+    folder: content/journey
+    create: true
+    slug: '{{year}}-{{title}}'
+    identifier_field: title
+    summary: '{{year}} — {{title}}'
+    sortable_fields: [year, title]
+    fields:
+      - { label: 'Year', name: year, widget: string, half: true, pattern: ['^\d{4}$', 'A four-digit year, e.g. 2021.'] }
+      - { label: 'Chapter title', name: title, widget: string, half: true }
+      - *published
+      - { label: 'Highlights', name: labels, widget: list, required: false, hint: 'Short tags shown under the title, e.g. CTO, First product.' }
+      - { label: 'Summary', name: summary, widget: text, hint: 'One or two sentences, shown in bold.' }
+      - { label: 'Full story', name: body, widget: text, required: false, hint: 'Leave a blank line between paragraphs.' }
+      - { <<: *photos, label: 'Photos & evidence', name: photos }
+
+  # ── Work ────────────────────────────────────────────────────────────────────────────────────
+  - name: experience
+    label: Experience
+    label_singular: Job
+    group: Work
+    icon: briefcase
+    description: 'Jobs and roles, newest first, on the site, résumé and CV.'
+    folder: content/experience
+    create: true
+    slug: '{{company}}'
+    identifier_field: company
+    summary: '{{role}} — {{company}}'
+    sortable_fields: [start, company]
+    fields:
+      - { label: 'Company / organisation', name: company, widget: string, half: true }
+      - { label: 'Role / job title', name: role, widget: string, half: true }
+      - *published
+      - *on_resume
+      - { label: 'Type', name: employment_type, widget: string, required: false, half: true, hint: 'Optional, e.g. Remote, Contract, Part-time, Internship.' }
+      - { label: 'Location', name: location, widget: string, required: false, half: true }
+      - { label: 'Company website', name: url, widget: string, required: false }
+      - { label: 'Started', name: start, widget: string, pattern: *date_pattern, half: true, hint: 'YYYY-MM (e.g. 2021-07) or just the year.' }
+      - { label: 'Ended', name: end, widget: string, required: false, pattern: *date_pattern, half: true, hint: 'Leave empty if you still work here.' }
+      - { label: 'I work here now', name: current, widget: boolean, default: false }
+      - { label: 'Short description', name: summary, widget: text, required: false, hint: 'Optional sentence above the bullet points.' }
+      - { label: 'Highlights', name: highlights, widget: list, field: { label: Highlight, name: highlight, widget: text }, hint: 'What you did and achieved, one per item. Lead with results and numbers. The résumé shows the first few.' }
+      - { label: 'Skills & tools used', name: skills, widget: list, required: false }
+
+  - name: projects
+    label: Projects
+    label_singular: Project
+    group: Work
+    icon: layers
+    description: 'Project cards on the site, a page for each project, and the projects on your résumé and CV.'
+    folder: content/projects
+    create: true
+    slug: '{{name}}'
+    identifier_field: name
+    summary: '{{name}}'
+    sortable_fields: [order, name]
+    order_field: order
+    fields:
+      - { label: 'Project name', name: name, widget: string }
+      - *published
+      - *on_resume
+      - { label: 'Featured', name: featured, widget: boolean, default: false, half: true, hint: 'Featured projects get a highlighted badge.' }
+      - { label: 'Position', name: order, widget: number, value_type: int, default: 10, half: true, hint: 'Lower numbers appear first. You can also drag projects in the list.' }
+      - label: Categories
+        name: categories
+        widget: select
+        multiple: true
+        hint: 'Used for the filter buttons above the projects.'
+        options:
+          - { label: 'Hardware & PCB', value: hardware }
+          - { label: 'Embedded & IoT', value: embedded }
+          - { label: 'Web', value: web }
+          - { label: 'Backend & APIs', value: backend }
+          - { label: 'Mobile & PWA', value: mobile }
+          - { label: 'AI / ML', value: ml }
+      - { label: 'Year', name: year, widget: string, required: false, half: true, hint: 'e.g. 2024 or 2023-2024. The first year places it on your Journey.' }
+      - { label: 'Your role', name: role, widget: string, required: false, half: true, hint: 'e.g. Lead backend engineer' }
+      - { label: 'Card summary', name: summary, widget: text, hint: 'One or two sentences for the card and the résumé.' }
+      - { label: 'Full description', name: description, widget: text, required: false, hint: 'Shown on the project’s own page and the CV. Leave a blank line between paragraphs.' }
+      - { label: 'Key points', name: highlights, widget: list, required: false, field: { label: Point, name: point, widget: text }, hint: 'Bullet points on the project page and CV.' }
+      - { label: 'Image', name: image, widget: image, required: false }
+      - label: 'Image style'
+        name: image_style
+        widget: select
+        default: photo
+        half: true
+        options:
+          - { label: 'Photo or screenshot (fills the card)', value: photo }
+          - { label: 'Logo (shown whole on a white background)', value: logo }
+      - { label: 'Image description (for screen readers)', name: image_alt, widget: string, required: false, half: true }
+      - { <<: *photos, label: 'Gallery', name: gallery, hint: 'Photos and videos, in order. Shown on the project page and in the viewer. If Image above is empty, the first one is used for the card.' }
+      - label: 'Files'
+        name: files
+        widget: list
+        required: false
+        label_singular: file
+        summary: '{{label}}'
+        hint: 'Documents people can open, e.g. a schematic, datasheet or report.'
+        fields:
+          - { label: 'File', name: file, widget: file, accept: any, hint: 'PDF, Word, PowerPoint, Excel, ZIP and more, or paste a link.' }
+          - { label: 'Link text', name: label, widget: string, hint: 'e.g. Schematic (PDF)' }
+      - { label: 'Tags', name: tags, widget: list, required: false, hint: 'Technologies and keywords.' }
+      - label: 'Links'
+        name: links
+        widget: list
+        required: false
+        summary: '{{label}}'
+        hint: 'e.g. Visit site, Source code, Case study. The first one is the main button.'
+        fields:
+          - { label: 'Button text', name: label, widget: string, half: true }
+          - { label: 'Link', name: url, widget: string, half: true, pattern: ['^https?://', 'Start with https://'] }
+
+  - name: education
+    label: Education
+    label_singular: School
+    group: Work
+    icon: cap
+    description: 'Degrees, diplomas and courses, newest first.'
+    folder: content/education
+    create: true
+    slug: '{{school}}'
+    identifier_field: school
+    summary: '{{degree}} — {{school}}'
+    sortable_fields: [start, school]
+    fields:
+      - { label: 'School / institution', name: school, widget: string, half: true }
+      - { label: 'Degree / qualification', name: degree, widget: string, half: true, hint: 'e.g. Bachelor of Engineering (B.Eng.)' }
+      - { label: 'Field of study', name: field, widget: string, required: false }
+      - *published
+      - *on_resume
+      - { label: 'Location', name: location, widget: string, required: false }
+      - { label: 'Started', name: start, widget: string, required: false, pattern: *date_pattern, half: true }
+      - { label: 'Finished', name: end, widget: string, required: false, pattern: *date_pattern, half: true, hint: 'Or the expected year.' }
+      - { label: 'Grade / class', name: grade, widget: string, required: false, hint: 'e.g. Second Class Upper' }
+      - { label: 'Details', name: details, widget: text, required: false, hint: 'e.g. final-year project or thesis.' }
+      - { label: 'Highlights', name: highlights, widget: list, required: false, field: { label: Highlight, name: highlight, widget: text } }
+
+  - name: press
+    label: Press & talks
+    label_singular: Feature
+    group: Work
+    icon: news
+    description: 'Articles, interviews, talks and publications about you or your work. The section appears once there is one.'
+    folder: content/press
+    create: true
+    slug: '{{title}}'
+    identifier_field: title
+    summary: '{{publication}} — {{title}}'
+    sortable_fields: [date, title]
+    fields:
+      - { label: 'Title', name: title, widget: string }
+      - *published
+      - { label: 'Publication / event', name: publication, widget: string, half: true }
+      - label: 'Type'
+        name: kind
+        widget: select
+        default: article
+        half: true
+        options:
+          - { label: 'Article', value: article }
+          - { label: 'Interview', value: interview }
+          - { label: 'Talk', value: talk }
+          - { label: 'Podcast', value: podcast }
+          - { label: 'Research / paper', value: research }
+          - { label: 'Video', value: video }
+      - { label: 'Link', name: url, widget: string, pattern: ['^https?://', 'Start with https://'] }
+      - { label: 'Date', name: date, widget: string, required: false, half: true, pattern: *date_pattern }
+      - { label: 'Author', name: author, widget: string, required: false, half: true }
+      - { label: 'Description', name: description, widget: text, required: false }
+      - { label: 'Image', name: image, widget: image, required: false }
+
+  # ── Pages ───────────────────────────────────────────────────────────────────────────────────
+  - name: pages
+    label: Pages
+    group: Pages
+    icon: file
+    files:
       - label: Home page text
         name: home
+        icon: home
         file: content/pages/home.json
         description: 'Headings and text for each section of the home page, and how it appears in Google.'
         fields:
@@ -134,29 +443,30 @@ collections:
             name: hero
             widget: object
             fields:
-              - { label: 'Greeting before your name', name: greeting, widget: string, required: false, hint: 'e.g. Hi, I''m' }
-              - { label: 'Show numbers (years, projects, companies)', name: show_stats, widget: boolean, default: true, hint: 'Worked out from your experience and projects.' }
-              - { label: 'Main button', name: primary_button, widget: string, hint: 'Downloads your résumé, e.g. Download résumé' }
-              - { label: 'Second button', name: secondary_button, widget: string, hint: 'Scrolls to the contact form, e.g. Get in touch' }
-          - label: About
+              - { label: 'Greeting before your name', name: greeting, widget: string, required: false, half: true, hint: 'e.g. Hi, I''m' }
+              - { label: 'Show numbers (years, projects, companies)', name: show_stats, widget: boolean, default: true, half: true }
+              - { label: 'Main button', name: primary_button, widget: string, half: true, hint: 'Downloads your résumé' }
+              - { label: 'Second button', name: secondary_button, widget: string, half: true, hint: 'Scrolls to the contact form' }
+          - label: What I do
             name: about
             widget: object
             collapsed: true
             fields:
-              - { label: 'Small label', name: eyebrow, widget: string }
-              - { label: 'Heading', name: title, widget: string, hint: *heading_hint }
-              - { label: 'Paragraphs', name: paragraphs, widget: list, field: { label: Paragraph, name: paragraph, widget: text } }
-              - label: 'What I do'
+              - { label: 'Small label', name: eyebrow, widget: string, half: true }
+              - { label: 'Heading', name: title, widget: string, hint: *heading_hint, half: true }
+              - { label: 'Paragraphs', name: paragraphs, widget: list, required: false, field: { label: Paragraph, name: paragraph, widget: text }, hint: 'Shown when “My story” is hidden.' }
+              - label: 'Focus cards'
                 name: focus
                 widget: list
                 required: false
                 summary: '{{title}}'
-                hint: 'Up to four cards beside the about text.'
+                hint: 'Up to six cards about what you do.'
                 max: 6
                 fields:
                   - label: Icon
                     name: icon
                     widget: select
+                    half: true
                     options:
                       - { label: 'Chip', value: chip }
                       - { label: 'Circuit board', value: board }
@@ -166,178 +476,66 @@ collections:
                       - { label: 'AI sparkle', value: sparkle }
                       - { label: 'Bolt / energy', value: bolt }
                       - { label: 'Layers', value: layers }
-                  - { label: 'Title', name: title, widget: string }
+                  - { label: 'Title', name: title, widget: string, half: true }
                   - { label: 'Text', name: text, widget: text }
+          - { <<: *section, label: 'Journey section', name: journey }
           - { <<: *section, label: 'Experience section', name: experience }
           - { <<: *section, label: 'Projects section', name: projects }
           - { <<: *section, label: 'Skills section', name: skills }
+          - { <<: *section, label: 'Awards section', name: awards }
+          - { <<: *section, label: 'Press section', name: press }
           - label: 'Education section'
             name: education
             widget: object
             collapsed: true
             fields:
-              - { label: 'Small label', name: eyebrow, widget: string }
-              - { label: 'Heading', name: title, widget: string, hint: *heading_hint }
+              - { label: 'Small label', name: eyebrow, widget: string, half: true }
+              - { label: 'Heading', name: title, widget: string, hint: *heading_hint, half: true }
           - label: Contact section
             name: contact
             widget: object
             collapsed: true
             fields:
-              - { label: 'Small label', name: eyebrow, widget: string }
-              - { label: 'Heading', name: title, widget: string, hint: *heading_hint }
+              - { label: 'Small label', name: eyebrow, widget: string, half: true }
+              - { label: 'Heading', name: title, widget: string, hint: *heading_hint, half: true }
               - { label: 'Text', name: text, widget: text }
-              - { label: 'Reasons in the form', name: reasons, widget: list, required: false, hint: 'Choices for “What’s this about?”, separated by commas. Shown in Analytics, so you can see what messages are about.' }
+              - { label: 'Reasons in the form', name: reasons, widget: list, required: false, hint: 'Choices for “What’s this about?”. Shown with each message in your inbox.' }
 
       - label: Résumé & CV
         name: resume
+        icon: file
         file: content/pages/resume.json
-        description: 'Your résumé (short, one or two pages) and CV (everything) are made from the same content, as web pages (/resume/, /cv/) and PDFs (resume.pdf, cv.pdf).'
+        description: 'Your résumé (one page) and CV (everything) are made from the same content, as web pages (/resume/, /cv/) and PDFs (resume.pdf, cv.pdf).'
         fields:
           - { label: 'Professional summary', name: summary, widget: text, hint: 'The paragraph at the top of the résumé and CV.' }
           - label: Résumé
             name: resume
             widget: object
             fields:
-              - { label: 'Bullet points per job', name: max_highlights, widget: number, value_type: int, default: 3, hint: 'The first few highlights of each job.' }
-              - { label: 'Number of projects', name: max_projects, widget: number, value_type: int, default: 4, hint: 'Projects with “Include on résumé” on, in their order.' }
+              - { label: 'Bullet points per job', name: max_highlights, widget: number, value_type: int, default: 3, half: true, hint: 'The first few highlights of each job.' }
+              - { label: 'Number of projects', name: max_projects, widget: number, value_type: int, default: 4, half: true, hint: 'Projects with “Include on résumé” on, in their order.' }
               - { label: 'Show photo', name: show_photo, widget: boolean, default: false, hint: 'Many employers prefer résumés without a photo.' }
           - label: CV
             name: cv
             widget: object
             fields:
               - { label: 'Show photo', name: show_photo, widget: boolean, default: true }
-          - { label: 'PDF file name', name: file_name, widget: string, hint: 'Downloads are saved as <name>-Resume.pdf and <name>-CV.pdf. Letters, numbers and dashes, e.g. Isaac-J-Newton.', pattern: ['^[A-Za-z0-9-]+$', 'Letters, numbers and dashes only.'] }
+          - { label: 'PDF file name', name: file_name, widget: string, hint: 'Downloads are saved as <name>-Resume.pdf and <name>-CV.pdf.', pattern: ['^[A-Za-z0-9-]+$', 'Letters, numbers and dashes only.'] }
 
+  # ── Settings ────────────────────────────────────────────────────────────────────────────────
+  - name: settings
+    label: Site settings
+    group: Settings
+    icon: settings
+    owner_only: true
+    files:
       - label: Site settings
         name: settings
+        icon: settings
         file: content/settings.json
         description: 'Technical settings for the website.'
         fields:
-          - { label: 'Website address', name: site_url, widget: string, hint: 'Where the site lives, no trailing slash, e.g. https://fluxion9.github.io. Used for search engines and link previews.', pattern: ['^https?://[^/]+$', 'e.g. https://fluxion9.github.io (no trailing slash)'] }
-          - { label: 'Contact form endpoint', name: form_endpoint, widget: string, required: false, hint: 'Your Formspree (or similar) form URL. Empty = the form opens the visitor''s email app (needs an email in your profile).' }
-          - { label: 'Analytics address (advanced)', name: analytics_url, widget: string, required: false, hint: 'Where the website sends visit statistics: this admin''s address. Set automatically by Analytics → Connect the website. Empty = no analytics.' }
-
-  # ── Experience ──────────────────────────────────────────────────────────────────────────────
-  - name: experience
-    label: Experience
-    label_singular: Job
-    description: 'Jobs and roles, newest first, on the site, résumé and CV.'
-    folder: content/experience
-    create: true
-    slug: '{{company}}'
-    identifier_field: company
-    summary: '{{role}} — {{company}}'
-    sortable_fields: [start, company]
-    fields:
-      - { label: 'Company / organisation', name: company, widget: string }
-      - { label: 'Role / job title', name: role, widget: string }
-      - *published
-      - *on_resume
-      - { label: 'Type', name: employment_type, widget: string, required: false, hint: 'Optional, e.g. Remote, Contract, Part-time, Internship.' }
-      - { label: 'Location', name: location, widget: string, required: false }
-      - { label: 'Company website', name: url, widget: string, required: false }
-      - { label: 'Started', name: start, widget: string, pattern: *date_pattern, hint: 'YYYY-MM (e.g. 2021-07) or just the year.' }
-      - { label: 'I work here now', name: current, widget: boolean, default: false }
-      - { label: 'Ended', name: end, widget: string, required: false, pattern: *date_pattern, hint: 'Leave empty if you still work here.' }
-      - { label: 'Short description', name: summary, widget: text, required: false, hint: 'Optional sentence above the bullet points.' }
-      - { label: 'Highlights', name: highlights, widget: list, field: { label: Highlight, name: highlight, widget: text }, hint: 'What you did and achieved, one per item. Lead with results and numbers where you can. The résumé shows the first few.' }
-      - { label: 'Skills & tools used', name: skills, widget: list, required: false, hint: 'Separate with commas, e.g. Node.js, MongoDB, AWS.' }
-
-  # ── Projects ────────────────────────────────────────────────────────────────────────────────
-  - name: projects
-    label: Projects
-    label_singular: Project
-    description: 'Project cards on the site, and the projects on your résumé and CV.'
-    folder: content/projects
-    create: true
-    slug: '{{name}}'
-    identifier_field: name
-    summary: '{{name}}'
-    sortable_fields: [order, name]
-    fields:
-      - { label: 'Project name', name: name, widget: string }
-      - *published
-      - *on_resume
-      - { label: 'Featured', name: featured, widget: boolean, default: false, hint: 'Featured projects get a highlighted badge.' }
-      - { label: 'Position', name: order, widget: number, value_type: int, default: 10, hint: 'Lower numbers appear first.' }
-      - label: Categories
-        name: categories
-        widget: select
-        multiple: true
-        hint: 'Used for the filter buttons above the projects.'
-        options:
-          - { label: 'Hardware & PCB', value: hardware }
-          - { label: 'Embedded & IoT', value: embedded }
-          - { label: 'Web', value: web }
-          - { label: 'Backend & APIs', value: backend }
-          - { label: 'Mobile & PWA', value: mobile }
-          - { label: 'AI / ML', value: ml }
-      - { label: 'Year', name: year, widget: string, required: false, hint: 'e.g. 2024 or 2023–2024' }
-      - { label: 'Your role', name: role, widget: string, required: false, hint: 'e.g. Lead backend engineer' }
-      - { label: 'Card summary', name: summary, widget: text, hint: 'One or two sentences for the card and the résumé.' }
-      - { label: 'Full description', name: description, widget: text, required: false, hint: 'Shown on the CV (and in the card’s “More” panel). Empty = the summary.' }
-      - { label: 'Key points', name: highlights, widget: list, required: false, field: { label: Point, name: point, widget: text }, hint: 'Optional bullet points for the CV.' }
-      - { label: 'Image', name: image, widget: image, required: false }
-      - label: 'Image style'
-        name: image_style
-        widget: select
-        default: photo
-        options:
-          - { label: 'Photo or screenshot (fills the card)', value: photo }
-          - { label: 'Logo (shown whole on a white background)', value: logo }
-      - { label: 'Image description (for screen readers)', name: image_alt, widget: string, required: false }
-      - label: 'Gallery'
-        name: gallery
-        widget: list
-        required: false
-        label_singular: photo or video
-        summary: '{{caption}}'
-        hint: 'Photos and videos, in order. Visitors open them in a viewer from the project card. If Image above is empty, the first one is used for the card.'
-        fields:
-          - { label: 'Photo or video', name: media, widget: file, accept: media, hint: 'Upload a photo (up to 20 MB) or a video (up to 100 MB), or paste a Cloudinary link.' }
-          - { label: 'Caption', name: caption, widget: string, required: false }
-          - { label: 'Description (for screen readers)', name: alt, widget: string, required: false }
-      - label: 'Files'
-        name: files
-        widget: list
-        required: false
-        label_singular: file
-        summary: '{{label}}'
-        hint: 'Documents people can open from the project card, e.g. a schematic, datasheet or report.'
-        fields:
-          - { label: 'File', name: file, widget: file, accept: any, hint: 'PDF, Word, PowerPoint, Excel, ZIP and more (up to 20 MB), or paste a link.' }
-          - { label: 'Link text', name: label, widget: string, hint: 'e.g. Schematic (PDF)' }
-      - { label: 'Tags', name: tags, widget: list, required: false, hint: 'Technologies and keywords, separated by commas.' }
-      - label: 'Links'
-        name: links
-        widget: list
-        required: false
-        summary: '{{label}}'
-        hint: 'e.g. Visit site, Source code, Case study. The first one is the main button.'
-        fields:
-          - { label: 'Button text', name: label, widget: string }
-          - { label: 'Link', name: url, widget: string, pattern: ['^https?://', 'Start with https://'] }
-
-  # ── Education ───────────────────────────────────────────────────────────────────────────────
-  - name: education
-    label: Education
-    label_singular: School
-    description: 'Degrees, diplomas and courses, newest first.'
-    folder: content/education
-    create: true
-    slug: '{{school}}'
-    identifier_field: school
-    summary: '{{degree}} — {{school}}'
-    sortable_fields: [start, school]
-    fields:
-      - { label: 'School / institution', name: school, widget: string }
-      - { label: 'Degree / qualification', name: degree, widget: string, hint: 'e.g. Bachelor of Engineering (B.Eng.)' }
-      - { label: 'Field of study', name: field, widget: string, required: false }
-      - *published
-      - *on_resume
-      - { label: 'Location', name: location, widget: string, required: false }
-      - { label: 'Started', name: start, widget: string, required: false, pattern: *date_pattern }
-      - { label: 'Finished', name: end, widget: string, required: false, pattern: *date_pattern, hint: 'Or the expected year.' }
-      - { label: 'Grade / class', name: grade, widget: string, required: false, hint: 'e.g. Second Class Upper' }
-      - { label: 'Details', name: details, widget: text, required: false, hint: 'e.g. final-year project or thesis.' }
-      - { label: 'Highlights', name: highlights, widget: list, required: false, field: { label: Highlight, name: highlight, widget: text } }
+          - { label: 'Website address', name: site_url, widget: string, hint: 'Where the site lives, no trailing slash, e.g. https://fluxion9.github.io.', pattern: ['^https?://[^/]+$', 'e.g. https://fluxion9.github.io (no trailing slash)'] }
+          - { label: 'Admin & API address', name: api_url, widget: string, required: false, hint: 'This admin’s address. The website is built from its content API and sends messages and visit statistics here.' }
+          - { label: 'Analytics address (advanced)', name: analytics_url, widget: string, required: false, hint: 'Where the website sends visit statistics. Empty = the admin & API address. Set automatically by Analytics → Connect the website.' }
+          - { label: 'Backup contact form endpoint (advanced)', name: form_endpoint, widget: string, required: false, hint: 'Optional Formspree URL, used only if the admin can’t be reached. Messages normally arrive in Messages.' }

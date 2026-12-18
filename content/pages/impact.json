@@ -1,0 +1,40 @@
+{
+  "visible": true,
+  "eyebrow": "By the numbers",
+  "title": "Work that *ships* — and keeps running.",
+  "intro": "Hardware, firmware and software — counted straight from the work on this site.",
+  "stats": [
+    {
+      "source": "years",
+      "value": "",
+      "prefix": "",
+      "suffix": "+",
+      "label": "years building hardware and software",
+      "description": ""
+    },
+    {
+      "source": "projects",
+      "value": "",
+      "prefix": "",
+      "suffix": "",
+      "label": "projects across hardware, firmware and the web",
+      "description": ""
+    },
+    {
+      "source": "companies",
+      "value": "",
+      "prefix": "",
+      "suffix": "",
+      "label": "organisations I’ve engineered for",
+      "description": ""
+    },
+    {
+      "source": "technologies",
+      "value": "",
+      "prefix": "",
+      "suffix": "+",
+      "label": "technologies used in shipped work",
+      "description": ""
+    }
+  ]
+}

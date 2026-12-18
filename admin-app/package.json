@@ -1,8 +1,8 @@
 {
   "name": "portfolio-admin",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Portfolio content admin: edits content/*.json in GitHub, with team sign-in and website analytics.",
+  "description": "Portfolio admin & content API: content, messages, team and analytics in MongoDB; the website is built from GET /api/public/site. The admin app (client/) is installable.",
   "type": "module",
   "main": "server.js",
   "engines": {
@@ -10,7 +10,12 @@
   },
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client install --include=dev --no-audit --no-fund && npm --prefix client run build",
+    "postinstall": "node scripts/build-client.mjs",
+    "export-content": "node scripts/export-content.mjs",
+    "import-content": "node scripts/import-content.mjs"
   },
   "dependencies": {
     "jose": "^6.2.12",

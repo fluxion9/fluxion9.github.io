@@ -1,0 +1,24 @@
+{
+  "year": "2025",
+  "title": "Backend engineering at platform scale",
+  "published": true,
+  "labels": [
+    "IEU Africa",
+    "Veriss Payments",
+    "OneMeter"
+  ],
+  "summary": "I joined IEU Africa as a backend engineer and led the backend of Veriss Payments, while building OneMeter for OneGrid.",
+  "body": "At IEU Africa I build and maintain backend services, authentication and cloud infrastructure. Veriss Payments lets organisations collect dues, event fees and donations through Paystack straight into their own bank accounts, with receipts anyone can verify.\n\nFor OneGrid Energies I built OneMeter: an ESP32 touchscreen meter with an ATmega328 metering co-processor that works offline first, plus the Node.js backend and dashboard that run the fleet, with signed over-the-air updates.",
+  "photos": [
+    {
+      "media": "images/veriss-payments-dashboard.jpg",
+      "caption": "Veriss Payments — organisation dashboard",
+      "alt": "Veriss Payments dashboard"
+    },
+    {
+      "media": "images/onemeter-dashboard-overview.jpg",
+      "caption": "OneMeter — fleet overview",
+      "alt": "OneMeter dashboard"
+    }
+  ]
+}

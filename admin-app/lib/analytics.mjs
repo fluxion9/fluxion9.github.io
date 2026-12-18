@@ -113,7 +113,7 @@ export function allowedOrigin(origin) {
   try { url = new URL(origin); } catch { return null; }
   if (!/^https?:$/.test(url.protocol) || url.origin !== origin || origin === ADMIN_ORIGIN) return null;
   // Testing on localhost / your own network: only when switched on.
-  if (LOCAL_HOST.test(url.hostname)) return config.analytics.includeLocal || config.backend === 'local' ? origin : null;
+  if (LOCAL_HOST.test(url.hostname)) return config.analytics.includeLocal || config.devMode ? origin : null;
   const host = bare(url.hostname);
   if (access.mode === 'list' && !listed(host)) {
     noteRefused(host);
@@ -192,12 +192,14 @@ function referrerOf(value, ownHost) {
   }
 }
 
-// / → home, /resume/ → resume, /cv/ → cv (the online résumé and CV), anything else → other.
+// / → home, /resume/ → resume, /cv/ → cv (the online résumé and CV), /projects/x/ → project (item x),
+// anything else → other.
 export function pageOf(path, notFound) {
   if (notFound) return { page: '404', item: '' };
   const parts = path.split('/').filter(Boolean);
   if (!parts.length) return { page: 'home', item: '' };
   if (['resume', 'cv'].includes(parts[0]) && parts.length === 1) return { page: parts[0], item: '' };
+  if (parts[0] === 'projects' && parts.length === 2) return { page: 'project', item: parts[1] };
   return { page: 'other', item: '' };
 }
 

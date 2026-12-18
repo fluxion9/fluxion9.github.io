@@ -1,0 +1,179 @@
+<!doctype html>
+<!-- A project's own page (/projects/<name>/), one per published project. Built by build.mjs. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ seo.title }}</title>
+  <meta name="description" content="{{ seo.description }}">
+  <link rel="canonical" href="{{ canonical }}">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="{{ seo.title }}">
+  <meta property="og:description" content="{{ seo.description }}">
+  <meta property="og:url" content="{{ canonical }}">
+  {{#if socialImage}}
+  <meta property="og:image" content="{{ socialImage }}">
+  <meta name="twitter:card" content="summary_large_image">
+  {{/if}}
+{{> head }}
+  <script type="application/ld+json">{{{ ld }}}</script>
+</head>
+<body class="page-project">
+{{> icons }}
+{{> header }}
+
+  <main id="main">
+    <article class="project-page" data-project="{{ project.name }}" data-gallery-group="{{ project.name }}" data-section="Project page">
+      {{#if project.galleryCount}}
+      <script type="application/json" data-gallery>{{{ project.galleryJson }}}</script>
+      {{/if}}
+      <header class="pp-hero" id="top">
+        <div class="hero-grid-bg" aria-hidden="true"></div>
+        <div class="container">
+          <nav class="pp-crumbs mono" aria-label="Breadcrumb">
+            <a href="/#projects">{{ icon "arrow-left" }} All projects</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{{ project.name }}</span>
+          </nav>
+          <p class="project-meta mono">{{ project.categoryLabel }}{{#if project.year}} · {{ project.year }}{{/if}}</p>
+          <h1 class="pp-title">{{ project.name }}</h1>
+          {{#if project.role}}
+          <p class="pp-role">{{ project.role }}</p>
+          {{/if}}
+          <p class="pp-summary">{{ project.summary }}</p>
+          <div class="pp-actions">
+            {{#each project.links}}
+            <a class="btn {{#if @first}}btn-primary{{else}}btn-ghost{{/if}}" href="{{ url }}" target="_blank" rel="noopener">{{ label }} {{ icon "arrow" }}</a>
+            {{/each}}
+            {{#if project.galleryCount}}
+            <button class="btn btn-ghost" type="button" data-gallery-open data-index="0">{{ icon "image" }} {{ project.galleryLabel }}</button>
+            {{/if}}
+            <button class="btn btn-ghost btn-icon-only" type="button" data-copy-link aria-label="Copy the link to this page" title="Copy link">{{ icon "link" }}</button>
+          </div>
+        </div>
+      </header>
+
+      {{#if project.coverSrc}}
+      <div class="container">
+        <figure class="pp-cover{{#if project.isLogo}} is-logo{{/if}}">
+          {{#if project.galleryCount}}
+          <button type="button" data-gallery-open data-index="0" aria-label="Open the gallery"><img src="{{ project.coverSrc }}" alt="{{ project.imageAlt }}" fetchpriority="high"></button>
+          {{else}}
+          <img src="{{ project.coverSrc }}" alt="{{ project.imageAlt }}" fetchpriority="high">
+          {{/if}}
+        </figure>
+      </div>
+      {{/if}}
+
+      <div class="container pp-layout">
+        <div class="pp-main">
+          <section class="pp-block reveal">
+            <h2 class="pp-h"><span class="mono">01</span> Overview</h2>
+            <div class="pp-prose">
+              {{#each project.descriptionParas}}
+              <p>{{ . }}</p>
+              {{/each}}
+            </div>
+          </section>
+          {{#if project.highlights}}
+          <section class="pp-block reveal">
+            <h2 class="pp-h"><span class="mono">02</span> Key points</h2>
+            <ul class="pp-points">
+              {{#each project.highlights}}
+              <li><span class="mono">{{ @num }}</span><p>{{ . }}</p></li>
+              {{/each}}
+            </ul>
+          </section>
+          {{/if}}
+          {{#if project.galleryCount}}
+          <section class="pp-block reveal">
+            <h2 class="pp-h"><span class="mono">{{#if project.highlights}}03{{else}}02{{/if}}</span> Gallery</h2>
+            <div class="pp-gallery">
+              {{#each project.gallery}}
+              <figure>
+                <button class="thumb" type="button" data-gallery-open data-index="{{ @index }}" aria-label="Open: {{ alt }}">
+                  {{#if thumb}}<img src="{{ thumb }}" alt="" loading="lazy" decoding="async">{{else}}<span class="thumb-empty">{{ icon "play" }}</span>{{/if}}
+                  {{#if video}}<span class="thumb-play">{{ icon "play" }}</span>{{/if}}
+                </button>
+                {{#if caption}}
+                <figcaption>{{ caption }}</figcaption>
+                {{/if}}
+              </figure>
+              {{/each}}
+            </div>
+          </section>
+          {{/if}}
+        </div>
+
+        <aside class="pp-side">
+          <dl class="pp-facts reveal">
+            {{#if project.year}}
+            <div><dt class="mono">{{ icon "calendar" }} Year</dt><dd>{{ project.year }}</dd></div>
+            {{/if}}
+            {{#if project.role}}
+            <div><dt class="mono">{{ icon "user" }} Role</dt><dd>{{ project.role }}</dd></div>
+            {{/if}}
+            {{#if project.categoryList}}
+            <div><dt class="mono">{{ icon "layers" }} Areas</dt><dd>{{ join project.categoryList ", " }}</dd></div>
+            {{/if}}
+            {{#if project.tags}}
+            <div><dt class="mono">{{ icon "tag" }} Built with</dt><dd><ul class="tags">{{#each project.tags}}<li>{{ . }}</li>{{/each}}</ul></dd></div>
+            {{/if}}
+            {{#if project.links}}
+            <div><dt class="mono">{{ icon "link" }} Links</dt><dd><ul class="pp-linklist">{{#each project.links}}<li><a href="{{ url }}" target="_blank" rel="noopener">{{ label }} {{ icon "arrow" }}</a></li>{{/each}}</ul></dd></div>
+            {{/if}}
+            {{#if project.files}}
+            <div><dt class="mono">{{ icon "file" }} Files</dt><dd>
+              <ul class="project-files">
+                {{#each project.files}}
+                <li><a href="{{ url }}" target="_blank" rel="noopener" data-attachment="{{ label }}">{{ icon "file" }}<span>{{ label }}</span>{{#if kind}}<small>{{ kind }}</small>{{/if}}</a></li>
+                {{/each}}
+              </ul>
+            </dd></div>
+            {{/if}}
+          </dl>
+          <div class="pp-cta reveal">
+            <p>Want something like this built?</p>
+            <a class="btn btn-primary btn-sm" href="/#contact">{{ icon "send" }} Get in touch</a>
+          </div>
+        </aside>
+      </div>
+    </article>
+
+    <section class="section section-alt pp-more" data-section="More projects">
+      <div class="container">
+        <header class="section-head section-head-split reveal">
+          <div>
+            <p class="eyebrow">Keep exploring</p>
+            <h2 class="section-title">More <em>projects</em></h2>
+          </div>
+          <a class="link-arrow" href="/#projects">All {{ projects.length }} projects {{ icon "arrow-right" }}</a>
+        </header>
+        <div class="projects projects-compact">
+          {{#each project.more}}
+          <a class="project project-mini reveal" href="{{ href }}">
+            <div class="project-media{{#if isLogo}} is-logo{{/if}}">
+              {{#if imageSrc}}<img src="{{ imageSrc }}" alt="" loading="lazy" decoding="async">{{else}}<span class="project-placeholder">{{ icon "chip" }}</span>{{/if}}
+            </div>
+            <div class="project-body">
+              <p class="project-meta mono">{{ categoryLabel }}{{#if year}} · {{ year }}{{/if}}</p>
+              <h3 class="project-title">{{ name }}</h3>
+              <p class="project-summary">{{ summary }}</p>
+            </div>
+          </a>
+          {{/each}}
+        </div>
+        <nav class="pp-pager" aria-label="Previous and next project">
+          <a href="{{ project.prev.href }}" class="pp-pager-link"><small class="mono">{{ icon "arrow-left" }} Previous</small><b>{{ project.prev.name }}</b></a>
+          <a href="{{ project.next.href }}" class="pp-pager-link pp-pager-next"><small class="mono">Next {{ icon "arrow-right" }}</small><b>{{ project.next.name }}</b></a>
+        </nav>
+      </div>
+    </section>
+  </main>
+
+{{> footer }}
+{{> lightbox }}
+
+  <script src="{{ v "js/site.js" }}" defer></script>
+</body>
+</html>

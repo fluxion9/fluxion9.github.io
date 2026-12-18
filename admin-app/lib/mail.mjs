@@ -1,5 +1,6 @@
-// Email sending through Brevo (https://www.brevo.com) — used for sign-in and password-reset links.
-// Without BREVO_API_KEY the email options are hidden; in local mode emails are printed instead.
+// Email sending through Brevo (https://www.brevo.com): sign-in and password-reset links, and
+// notifications of new contact-form messages. Without BREVO_API_KEY the email sign-in options are
+// hidden and messages are only kept in the inbox; in development mode emails are printed instead.
 import { config } from './config.mjs';
 
 // MAIL_FROM can be "Name <address>" or just "address".
@@ -8,9 +9,9 @@ function parseSender(from) {
   return match ? { name: match[1].replace(/^"|"$/g, '') || undefined, email: match[2] } : { email: String(from).trim() };
 }
 
-export async function sendEmail({ to, subject, text, html }) {
+export async function sendEmail({ to, subject, text, html, replyTo }) {
   if (!config.mail.brevoApiKey) {
-    if (config.backend === 'local') {
+    if (config.devMode) {
       console.log(`\n[email to ${to}] ${subject}\n${text}`);
       return;
     }
@@ -19,7 +20,7 @@ export async function sendEmail({ to, subject, text, html }) {
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': config.mail.brevoApiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ sender: parseSender(config.mail.from), to: [{ email: to }], subject, htmlContent: html, textContent: text })
+    body: JSON.stringify({ sender: parseSender(config.mail.from), to: [{ email: to }], subject, htmlContent: html, textContent: text, ...(replyTo ? { replyTo } : {}) })
   });
   if (!response.ok) {
     console.error('Brevo error', response.status, await response.text());

@@ -1,0 +1,62 @@
+{
+  "visible": true,
+  "eyebrow": "Organisations",
+  "title": "Where I’ve *built*",
+  "intro": "Companies, platforms and communities I’ve designed, engineered and shipped with.",
+  "items": [
+    {
+      "name": "Switch Electric",
+      "role": "Chief Technology Officer",
+      "logo": "",
+      "url": ""
+    },
+    {
+      "name": "OneGrid Energies",
+      "role": "Software & hardware engineer",
+      "logo": "",
+      "url": "https://onegridenergies.org"
+    },
+    {
+      "name": "IEU Africa",
+      "role": "Backend engineer",
+      "logo": "",
+      "url": ""
+    },
+    {
+      "name": "Veriss",
+      "role": "Platform engineering with IEU Africa",
+      "logo": "images/veriss-logo.png",
+      "url": "https://veriss.co"
+    },
+    {
+      "name": "Eneon Technologies",
+      "role": "Founder",
+      "logo": "",
+      "url": "https://eneontechnologies.com"
+    },
+    {
+      "name": "M3tering Protocol",
+      "role": "Open-source contributor",
+      "logo": "",
+      "url": "https://github.com/M3tering/Console"
+    },
+    {
+      "name": "BoqBox",
+      "role": "Backend development",
+      "logo": "images/boqbox-logo.png",
+      "url": "https://boqbox.ng"
+    },
+    {
+      "name": "Arone Energy",
+      "role": "Electronic engineer",
+      "logo": "",
+      "url": ""
+    },
+    {
+      "name": "University of Nigeria, Nsukka",
+      "role": "B.Eng. Electronic & Computer Engineering",
+      "logo": "",
+      "url": ""
+    }
+  ]
+}

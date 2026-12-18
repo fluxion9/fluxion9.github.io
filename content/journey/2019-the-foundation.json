@@ -1,0 +1,12 @@
+{
+  "year": "2019",
+  "title": "The foundation",
+  "published": true,
+  "labels": [
+    "University of Nigeria, Nsukka",
+    "Electronic & Computer Engineering"
+  ],
+  "summary": "I began a Bachelor of Engineering in Electronic and Computer Engineering at the University of Nigeria, Nsukka.",
+  "body": "September 2019 was the start of five years of circuits, signals, programming and microcontrollers at UNN.\n\nIt was also where I learned that the interesting problems sit between disciplines: a sensor is only as useful as the firmware that reads it, and firmware only as useful as the software that turns its readings into decisions.",
+  "photos": []
+}

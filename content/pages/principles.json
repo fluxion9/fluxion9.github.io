@@ -1,0 +1,29 @@
+{
+  "visible": true,
+  "eyebrow": "How I build",
+  "quote": "Will it still work when nobody is watching?",
+  "quote_caption": "The question I ask of every system",
+  "principles": [
+    {
+      "title": "Offline first",
+      "text": "Field devices lose their connection. OneMeter stores readings on an SD card with real-time-clock timestamps and syncs them later with idempotent record IDs, so nothing is lost or counted twice.",
+      "project": "OneGrid OneMeter"
+    },
+    {
+      "title": "Updates that can’t brick a device",
+      "text": "Over-the-air updates should be signed, checked and reversible. Switch Cumulus installs safely across a power cut, refuses downgrades and rolls back on its own.",
+      "project": "Switch Cumulus"
+    },
+    {
+      "title": "Prove it, cryptographically",
+      "text": "Switch meters sign every energy report with a device-unique Ed25519 key bound to a server nonce, so readings can’t be forged or replayed.",
+      "project": "Switch Maxwell"
+    },
+    {
+      "title": "Money is never approximate",
+      "text": "Veriss Payments stores every amount in kobo, settles straight into each organisation’s bank account and reconciles webhooks and redirects on a schedule.",
+      "project": "Veriss Payments"
+    }
+  ],
+  "closing": "From the schematic to the dashboard, I build *the whole path*."
+}

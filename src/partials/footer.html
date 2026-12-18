@@ -1,0 +1,15 @@
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <a class="brand" href="{{ navBase }}#top"><span class="brand-mark" aria-hidden="true">{{#if profile.photoSrc}}<img src="{{ profile.photoSrc }}" alt="" width="36" height="36">{{else}}{{ profile.initials }}{{/if}}</span><span class="brand-name">{{ profile.name }}</span></a>
+        <p class="footer-note">© {{ currentYear }} {{ profile.name }} · {{ profile.headline }}</p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="{{ navBase }}#projects">Projects</a>
+        <a href="{{ downloads.resume.page }}">Résumé</a>
+        <a href="{{ downloads.cv.page }}">CV</a>
+        <a href="{{ navBase }}#contact">Contact</a>
+        <a class="to-top" href="#top">{{ icon "arrow-up" }} Back to top</a>
+      </nav>
+    </div>
+  </footer>

@@ -16,7 +16,9 @@ if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 const env = process.env;
 const list = value => String(value || '').split(',').map(item => item.trim().toLowerCase()).filter(Boolean);
 
-const localMode = (env.CONTENT_BACKEND || 'github') === 'local';
+// Development mode: works without MongoDB (in-memory data) and prints emails instead of sending
+// them. CONTENT_BACKEND=local is the older name for the same thing.
+const localMode = env.CONTENT_BACKEND === 'local' || env.NODE_ENV === 'development';
 // JWT_SECRET signs every JWT (logins and emailed links).
 // SESSION_SECRET is accepted as the older name for the same setting.
 const jwtSecret = env.JWT_SECRET || env.SESSION_SECRET || '';
@@ -39,17 +41,23 @@ export const config = {
   ownerEmails: list(env.OWNER_EMAILS),
   ownerInitialPassword: env.OWNER_INITIAL_PASSWORD || '',
 
-  backend: localMode ? 'local' : 'github',
-  // The admin's own data (team, login links, rate limits, activity). See lib/db.mjs.
+  devMode: localMode,
+  // Everything lives in MongoDB: the website's content (served at /api/public/site), messages,
+  // the team, sign-in links, rate limits, activity and analytics. See lib/db.mjs.
   mongodb: {
     uri: env.MONGODB_URI || '',
     dbName: env.MONGODB_DB || 'portfolio_admin'
   },
-  github: {
-    token: env.GITHUB_TOKEN || '',
-    repo: env.GITHUB_REPO || 'fluxion9/fluxion9.github.io',
-    branch: env.GITHUB_BRANCH || 'main'
-  },
+  // The website's repository: its "Build and deploy site" workflow rebuilds the site from this
+  // admin's API (no token needed here — the workflow checks for changes on a schedule).
+  repo: env.GITHUB_REPO || 'fluxion9/fluxion9.github.io',
+  // Optional: a URL that starts a website build when POSTed to (Render, Netlify, Vercel and
+  // Cloudflare Pages all offer one). With it, "Publish now" rebuilds the site straight away.
+  deployHookUrl: env.SITE_DEPLOY_HOOK_URL || '',
+  // How often the website's workflow checks for changes (keep in step with build-site.yml).
+  checkMinutes: Number(env.SITE_CHECK_MINUTES || 10),
+  // Where new contact-form messages are emailed. Empty = the first OWNER_EMAILS address.
+  contactNotify: env.CONTACT_NOTIFY_EMAIL || '',
 
   google: {
     clientId: env.GOOGLE_CLIENT_ID || '',
@@ -87,12 +95,13 @@ export const features = {
   // In local mode, emails are printed to the terminal instead of sent.
   emailLink: Boolean(config.mail.brevoApiKey) || localMode,
   password: true,
-  uploads: Boolean(config.cloudinary.cloudName && config.cloudinary.apiKey && config.cloudinary.apiSecret)
+  uploads: Boolean(config.cloudinary.cloudName && config.cloudinary.apiKey && config.cloudinary.apiSecret),
+  deployHook: Boolean(config.deployHookUrl)
 };
 
-if (config.backend === 'github' && !config.github.token) {
-  throw new Error('GITHUB_TOKEN is required to read and save content. See admin-app/README.md.');
-}
-if (config.backend === 'github' && !config.mongodb.uri) {
+if (!localMode && !config.mongodb.uri) {
   throw new Error('MONGODB_URI is required (your MongoDB Atlas connection string). See admin-app/README.md.');
+}
+if (env.GITHUB_TOKEN) {
+  console.log('Note: GITHUB_TOKEN is no longer used — content is stored in MongoDB. You can delete it (and revoke the token).');
 }

@@ -1,4 +1,5 @@
 // Collections and fields come from admin-app/schema.yml (read once at startup).
+// Every content document's key is a path such as content/profile.json or content/projects/x.json.
 import { readFile } from 'node:fs/promises';
 import { parse } from 'yaml';
 import { config } from './config.mjs';
@@ -13,7 +14,10 @@ export async function loadSchema() {
       name: collection.name,
       label: collection.label || collection.name,
       labelSingular: collection.label_singular || collection.label || collection.name,
-      description: collection.description || ''
+      description: collection.description || '',
+      group: collection.group || 'Content',
+      icon: collection.icon || 'file',
+      ownerOnly: collection.owner_only === true
     };
     if (collection.folder) {
       return {
@@ -26,13 +30,17 @@ export async function loadSchema() {
         identifierField: collection.identifier_field || 'title',
         summary: collection.summary || '',
         sortableFields: collection.sortable_fields || [],
+        orderField: collection.order_field || '',
         fields: collection.fields || []
       };
     }
     return {
       ...base,
       type: 'files',
-      files: (collection.files || []).map(file => ({ name: file.name, label: file.label || file.name, file: file.file, description: file.description || '', fields: file.fields || [] }))
+      files: (collection.files || []).map(file => ({
+        name: file.name, label: file.label || file.name, file: file.file, description: file.description || '',
+        icon: file.icon || base.icon, group: file.group || base.group, fields: file.fields || []
+      }))
     };
   });
   cached = { collections, siteUrl: config.siteUrl };

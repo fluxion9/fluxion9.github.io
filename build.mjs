@@ -524,11 +524,32 @@ const steadyPdf = buffer => {
   return Buffer.from(text, 'latin1');
 };
 
+// Hosts without Chrome (e.g. a Render static site) copy the PDFs from the main site instead,
+// which GitHub Actions prints on every build.
+async function copyPdfsFromMainSite() {
+  const from = String(process.env.PDF_SOURCE_URL || SITE_URL).replace(/\/+$/, '');
+  let copied = 0;
+  for (const name of ['resume.pdf', 'cv.pdf']) {
+    try {
+      const response = await fetch(`${from}/${name}`, { signal: AbortSignal.timeout(30_000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      await writeFile(path.join(OUT, name), Buffer.from(await response.arrayBuffer()));
+      copied++;
+    } catch (error) {
+      console.warn(`Could not copy ${name} from ${from}: ${error.message}`);
+    }
+  }
+  return copied;
+}
+
 const chrome = await findChrome();
-if (!chrome && process.env.CI) {
+if (!chrome && process.env.GITHUB_ACTIONS) {
   throw new Error('Chrome is needed to print resume.pdf and cv.pdf. Install it or set CHROME_PATH.');
 } else if (!chrome) {
-  console.warn('Chrome not found, so resume.pdf and cv.pdf were not printed. Install Google Chrome or set CHROME_PATH.');
+  const copied = await copyPdfsFromMainSite();
+  console.warn(copied === 2
+    ? `Chrome not found: copied resume.pdf and cv.pdf from ${process.env.PDF_SOURCE_URL || SITE_URL}.`
+    : 'Chrome not found, so resume.pdf and cv.pdf were not printed. Install Google Chrome or set CHROME_PATH.');
 } else {
   const print = async (variant, out, fit) => {
     await run(chrome, [

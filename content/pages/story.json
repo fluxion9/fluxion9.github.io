@@ -13,14 +13,38 @@
   ],
   "pull_quote": "A device isn’t finished when it works on my bench. It’s finished when it keeps working in the field, with nobody watching.",
   "facts": [
-    { "value": "B.Eng.", "label": "Electronic & Computer Engineering, University of Nigeria, Nsukka" },
-    { "value": "2021", "label": "Chief Technology Officer at Switch Electric since July" },
-    { "value": "2026", "label": "Founded Eneon Technologies in Enugu" },
-    { "value": "PCB → cloud", "label": "Hardware, firmware, backend and dashboards, end to end" }
+    {
+      "value": "B.Eng.",
+      "label": "Electronic & Computer Engineering, University of Nigeria, Nsukka"
+    },
+    {
+      "value": "2021",
+      "label": "Chief Technology Officer at Switch Electric since July"
+    },
+    {
+      "value": "2026",
+      "label": "Founded Eneon Technologies in Enugu"
+    },
+    {
+      "value": "PCB → cloud",
+      "label": "Hardware, firmware, backend and dashboards, end to end"
+    }
   ],
   "photos": [
-    { "media": "images/pcb-3d.jpeg", "caption": "Foot pressure measurement device — PCB in 3D", "alt": "3D render of a printed circuit board" },
-    { "media": "images/onemeter-dashboard-overview.jpg", "caption": "OneMeter fleet dashboard", "alt": "OneMeter admin dashboard" },
-    { "media": "images/switch-m3ters-overview.jpg", "caption": "Switch M3TERS platform", "alt": "Switch M3TERS dashboard" }
+    {
+      "media": "images/pcb-3d.jpeg",
+      "caption": "Foot pressure measurement device — PCB in 3D",
+      "alt": "3D render of a printed circuit board"
+    },
+    {
+      "media": "images/onemeter-dashboard-overview.jpg",
+      "caption": "OneMeter fleet dashboard",
+      "alt": "OneMeter admin dashboard"
+    },
+    {
+      "media": "images/switch-m3ters-overview.jpg",
+      "caption": "Switch M3TERS platform",
+      "alt": "Switch M3TERS dashboard"
+    }
   ]
 }

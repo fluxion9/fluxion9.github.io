@@ -54,6 +54,11 @@ export const config = {
   // Optional: a URL that starts a website build when POSTed to (Render, Netlify, Vercel and
   // Cloudflare Pages all offer one). With it, "Publish now" rebuilds the site straight away.
   deployHookUrl: env.SITE_DEPLOY_HOOK_URL || '',
+  // Optional: a fine-grained GitHub token that can only start workflows on the website's
+  // repository (Actions: Read and write — no access to code or content). With it, "Publish now"
+  // also starts the GitHub Pages build straight away instead of waiting for the next check.
+  githubDispatchToken: env.GITHUB_DISPATCH_TOKEN || '',
+  githubBranch: env.GITHUB_BRANCH || 'main',
   // How often the website's workflow checks for changes (keep in step with build-site.yml).
   checkMinutes: Number(env.SITE_CHECK_MINUTES || 10),
   // Where new contact-form messages are emailed. Empty = the first OWNER_EMAILS address.
@@ -96,12 +101,13 @@ export const features = {
   emailLink: Boolean(config.mail.brevoApiKey) || localMode,
   password: true,
   uploads: Boolean(config.cloudinary.cloudName && config.cloudinary.apiKey && config.cloudinary.apiSecret),
-  deployHook: Boolean(config.deployHookUrl)
+  deployHook: Boolean(config.deployHookUrl),
+  githubDispatch: Boolean(config.githubDispatchToken)
 };
 
 if (!localMode && !config.mongodb.uri) {
   throw new Error('MONGODB_URI is required (your MongoDB Atlas connection string). See admin-app/README.md.');
 }
 if (env.GITHUB_TOKEN) {
-  console.log('Note: GITHUB_TOKEN is no longer used — content is stored in MongoDB. You can delete it (and revoke the token).');
+  console.log('Note: GITHUB_TOKEN is no longer used — content is stored in MongoDB. You can delete it (and revoke the token). For instant GitHub Pages builds, see GITHUB_DISPATCH_TOKEN.');
 }

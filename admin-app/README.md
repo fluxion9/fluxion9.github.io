@@ -14,7 +14,8 @@ Visitor ──► contact form ──► POST /api/public/contact ──► Mess
 ```
 
 **No GitHub token is needed.** The website checks this API for changes by itself. Saved changes
-go live within about 10 minutes, or immediately with an optional deploy hook (see below).
+go live within about 10 minutes, or immediately with **Publish now** when a deploy hook and/or a
+workflow-only GitHub token is set (see below).
 
 ## What it does
 
@@ -68,7 +69,8 @@ awake: it's static.
 | `OWNER_EMAILS` | yes | Comma-separated emails that are always owners. |
 | `OWNER_INITIAL_PASSWORD` | optional | First sign-in password for an owner; remove it afterwards. |
 | `SITE_URL` | optional | Default `https://fluxion9.github.io`. |
-| `SITE_DEPLOY_HOOK_URL` | optional | A build hook from your website's host. Enables **Publish now**. |
+| `SITE_DEPLOY_HOOK_URL` | optional | A build hook from your website's host (e.g. the Render copy). Enables **Publish now**. |
+| `GITHUB_DISPATCH_TOKEN` | optional | Makes **Publish now** also start the GitHub Pages build. A fine-grained token limited to this repository with only **Actions: Read and write** — it can start workflows but can't touch code or content. If it expires, the admin says so and the site still updates within ~10 minutes. |
 | `CONTACT_NOTIFY_EMAIL` | optional | Where new messages are emailed. Default: the first `OWNER_EMAILS`. |
 | `GITHUB_REPO` | optional | Default `fluxion9/fluxion9.github.io` (for the "Rebuild now on GitHub" link). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in | Redirect URI `<PUBLIC_URL>/auth/google/callback`. |

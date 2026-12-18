@@ -118,7 +118,7 @@ function PublishStatus({ status, reload }) {
   const pending = !status.upToDate;
   const publish = async () => {
     setBusy(true);
-    try { const r = await post('/api/publish'); toast(r.status); reload(); }
+    try { const r = await post('/api/publish'); toast(r.status, r.partial ? 'error' : 'ok', r.partial ? 8000 : 4200); reload(); }
     catch (e) { toast(e.message, 'error'); }
     finally { setBusy(false); }
   };
@@ -134,7 +134,7 @@ function PublishStatus({ status, reload }) {
           <p className="font-display text-[0.98rem] font-bold">{pending ? 'Your latest changes are on their way' : 'The website shows your latest changes'}</p>
           <p className="mt-1.5 leading-relaxed text-ink-2">
             {pending
-              ? status.deployHook ? 'Publish now to rebuild the website straight away.' : `The website checks for changes every ${status.checkMinutes} minutes and rebuilds itself — no need to do anything.`
+              ? status.canPublish ? `It updates by itself within about ${status.checkMinutes} minutes, or publish now to rebuild it straight away.` : `The website checks for changes every ${status.checkMinutes} minutes and rebuilds itself — no need to do anything.`
               : 'Everything you saved is live.'}
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-surface-2 p-3 text-[0.78rem]">
@@ -143,8 +143,14 @@ function PublishStatus({ status, reload }) {
             <div><dt className="text-ink-3">Content version</dt><dd className="font-mono font-semibold">#{status.revision}</dd></div>
             <div><dt className="text-ink-3">Live version</dt><dd className="font-mono font-semibold">{status.live && status.live.revision >= 0 ? `#${status.live.revision}` : '—'}</dd></div>
           </dl>
+          {status.lastPublish?.problem && (
+            <p className="mt-3 flex gap-2 rounded-xl border border-warn/30 bg-warn/10 p-3 text-[0.78rem] leading-snug"><Icon name="alert" size={15} className="mt-0.5 text-warn" /><span>Last publish: {status.lastPublish.problem}.</span></p>
+          )}
+          {status.canPublish && (
+            <p className="mt-3 text-[0.74rem] text-ink-3">Publish now rebuilds {[status.githubDispatch && 'GitHub Pages', status.deployHook && 'the Render copy'].filter(Boolean).join(' and ')}.</p>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
-            {status.deployHook
+            {status.canPublish
               ? <button className="btn btn-primary btn-sm" onClick={publish} disabled={busy}>{busy ? <Spinner /> : <Icon name="rocket" size={15} />}Publish now</button>
               : pending && <a className="btn btn-primary btn-sm" href={status.workflowUrl} target="_blank" rel="noreferrer"><Icon name="rocket" size={15} />Rebuild now on GitHub</a>}
             <button className="btn btn-ghost btn-sm" onClick={() => reload(true)}><Icon name="refresh" size={14} />Check again</button>
